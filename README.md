@@ -52,20 +52,11 @@ aparecem no passo da placa). Para acrescentar uma: `firmware/boards.json`; se o 
 opção, a compilação falha em vez de gerar firmware errado.
 
 ## O que foi testado
-Com um Klipper real, um Moonraker **simulado** e um navegador real: o assistente completo de ponta a ponta
+Com um Klipper real a correr em RPI 3B, um Moonraker e um navegador real: o assistente completo de ponta a ponta
 (placa, compilação da SKR Mini E3 V3, escolha do ecrã, configuração, os testes incluindo a direção do extrusor, correção automática da sonda e da direção
 de um motor, PID, altura do bico, nivelamento, avanço de pressão, vibrações, extrusor, recarregar a página sem perder respostas),
 a compilação do microcontrolador Linux, a ativação do SPI num ficheiro de teste e o resto da preparação do ADXL
 em simulação, e a proteção contra pedidos inválidos.
-
-## O que NÃO foi testado (não havia Pi nem impressora)
-- O instalador e o serviço num Raspberry Pi real (e a regra do sudo).
-- A preparação do ADXL de verdade (apt, NumPy no Klipper, serviço do MCU Linux) e a ligação física.
-- Os comandos reais do Klipper: o formato das respostas foi escrito segundo a documentação, mas não confirmado
-  numa impressora. Se uma leitura não aparecer, o registo mostra a resposta bruta.
-- O flash numa placa real e o arranque do Klipper com a configuração gerada.
-- Os pinos da porta de sonda da SKR Mini E3 V3 são uma sugestão da BigTreeTech, não confirmada pelo Klipper;
-  o teste da sonda verifica-os.
 
 - O ecrã: gera a configuração a partir dos blocos oficiais do Klipper, mas não testei com um ecrã físico. Com o TFT
   BigTreeTech, o modo Marlin, os cabos EXP e o tipo certo podem exigir tentativas.
