@@ -39,29 +39,6 @@ reordená-lo em *Definições do Mainsail → Navigation*.
 - Remover o botão: `python3 helpers/kf-navi remove`.
 - Só o Mainsail suporta este tipo de botões personalizados (o Fluidd não).
 
-## Distribuir pelo GitHub (sem linha de comandos)
-Quem instala só descarrega **um ficheiro pequeno**, `Instalar-Klipper-Facil.bat`; o próprio Pi descarrega o resto do GitHub.
-1. Em github.com: *New repository* → nome `klipper-facil` → **Public** → *Create repository*.
-2. Descompacta o zip no PC. Na página do repositório carrega em *uploading an existing file*, arrasta o **conteúdo** da
-   pasta (não o zip) e carrega em *Commit changes*.
-3. O `Instalar-Klipper-Facil.bat` já vem configurado para `damag3/klipper-facil`. Se usares outro utilizador ou outro nome de
-   repositório, abre-o no Bloco de Notas e muda a linha `set "REPO=..."` (uma só vez). Grava.
-4. *Releases* → *Create a new release* → etiqueta `v1.0` → arrasta para a caixa de anexos o `klipper-facil-pi.zip`
-   **e** o `Instalar-Klipper-Facil.bat` já editado → *Publish release*. O zip tem de se chamar exatamente `klipper-facil-pi.zip`.
-5. Link para os utilizadores descarregarem o instalador:
-   `https://github.com/UTILIZADOR/klipper-facil/releases/latest/download/Instalar-Klipper-Facil.bat`
-- O repositório tem de ser **público**, para o Pi descarregar sem iniciar sessão.
-- Para atualizar: publica uma nova release com o zip novo e volta a correr o `.bat`.
-- Licença: no GitHub, *Add file → Create new file*, nome `LICENSE`, e escolhe um modelo (*Choose a license template*). Sem licença,
-  os outros podem ver o código mas não o podem reutilizar legalmente.
-- Preferi um `.bat` a um `.exe`: um `.exe` sem assinatura costuma ser bloqueado pelo Windows (SmartScreen) e por antivírus,
-  e o `.bat` é texto que qualquer pessoa pode ler antes de o correr.
-
-## Atualizar
-Copia a pasta nova para o Pi e corre outra vez o instalador (`instalar-windows.bat` ou `bash install.sh`): ele reinicia o
-serviço, para o Pi usar o código novo. Se a página e o servidor forem de versões diferentes, aparece um aviso no topo.
-Sem instalador: `sudo systemctl restart klipper-facil`.
-
 ## Segurança
 - A página não tem palavra-passe (como o Mainsail por omissão): qualquer pessoa na tua rede local pode usá-la.
   Para a limitar ao próprio Pi: `KF_HOST=127.0.0.1`.
