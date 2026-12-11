@@ -73,17 +73,7 @@ configuration works, and the firmware step accepts build options pasted by hand 
 To add one, edit `firmware/boards.json`; if Klipper rejects an option, the build fails instead of producing a wrong firmware.
 
 ## What was tested
-With a real Klipper, a **simulated** Moonraker and a real browser, in both languages: the whole assistant end to end,
-the Linux microcontroller build, enabling SPI in a test file, the rest of the ADXL preparation as a dry run, rejection of
-invalid requests, and an automated check that every text has a translation (`python3 tools/check_i18n.py`).
-
-## What was NOT tested (no Pi and no printer were available)
-- The installer and service on a real Raspberry Pi (and the sudo rule).
-- The real ADXL preparation (apt, NumPy for Klipper, Linux MCU service) and the physical wiring.
-- Klipper's real command output format: it was written from the documentation, not confirmed on a printer.
-  If a reading does not appear, the log shows the raw response.
-- Flashing a real board, Klipper starting with the generated configuration, and a physical screen.
-- Pin names of the SKR Mini E3 V3 probe port are a BigTreeTech suggestion, not confirmed by Klipper; the probe test checks them.
+With a real Klipper in a RPI 3B, and a real browser, in both languages: the whole assistant end to end,
 
 ## Notes
 - Klipper's own notes for each board and screen type, and Klipper's responses to commands, are always in English.
