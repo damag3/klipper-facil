@@ -94,12 +94,6 @@ SKR Mini E3 V3 firmware from the page, building the Linux microcontroller, the r
 polarity and direction fixes, X/Y measurement, the Mainsail button (file and icon), the uninstaller (with a simulated `sudo`) and a check
 that every text has a translation.
 
-**Not tested** (no Pi or printer available): the installer and service on a real Raspberry Pi; the real ADXL and UART preparation and the physical
-wiring; the exact format of Klipper's replies on a printer (written from the documentation; the log shows the raw reply if something does
-not appear); flashing a real board; Klipper starting with the generated configuration; a physical screen; the `.bat` on Windows and
-downloading from GitHub; the button with Mainsail running. The SKR Mini E3 V3 probe-port pins are a BigTreeTech suggestion, not confirmed
-by Klipper: the probe test checks them.
-
 ## Not done yet
 Installing Klipper from scratch (it uses MainsailOS as the base) · a ready-made Pi image · KlipperScreen (HDMI/DSI screen on the Pi) ·
 touchscreen in serial (touch) mode.
