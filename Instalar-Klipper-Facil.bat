@@ -7,7 +7,7 @@ REM  Edita a linha seguinte UMA vez (utilizador/repositorio do GitHub)
 REM  Edit the next line ONCE (GitHub user/repository)
 REM ============================================================
 set "REPO=damag3/klipper-facil"
-set "ZIP=klipper-facil-pi.zip"
+set "ZIP=klipper-facil-pi_v2.2.zip"
 set "URL=https://github.com/%REPO%/releases/latest/download/%ZIP%"
 
 if "%REPO%"=="O_TEU_UTILIZADOR/klipper-facil" (
