@@ -89,13 +89,6 @@ No instalador: `KF_LANG=pt|en` (idioma das mensagens) e `KF_PUBLIC_URL` (endere�
 - Só aceita um conjunto fixo de comandos para o Klipper (nada de G-code livre), com limites de temperatura.
 - O instalador dá à página permissão de root apenas para os ajudantes do ADXL e da UART e para reiniciar o Pi.
 
-## O que foi testado
-Com um Klipper real, um Moonraker **simulado** e um navegador real, em português e inglês: o assistente completo de ponta a ponta,
-a compilação do firmware da SKR Mini E3 V3 pela página, a compilação do microcontrolador Linux, o resto da preparação do ADXL em
-simulação, a correção automática da polaridade e da direção, a medição X/Y, o botão do Mainsail (ficheiro e ícone), o desinstalador
-(com `sudo` simulado) e a verificação de que todos os textos têm tradução.
-
-
 ## Ainda não faz
 Instalar o Klipper de raiz (usa o MainsailOS como base) · imagem do Pi já pronta · KlipperScreen (ecrã HDMI/DSI no Pi) · ecrã tátil em
 modo série.
