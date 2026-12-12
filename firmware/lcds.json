@@ -1,0 +1,116 @@
+[
+ {
+  "titulo": "\"RepRapDiscount 128x64 Full Graphic Smart Controller\" type displays",
+  "nota": "",
+  "secs": {
+   "display": {
+    "lcd_type": "st7920",
+    "cs_pin": "EXP1_4",
+    "sclk_pin": "EXP1_5",
+    "sid_pin": "EXP1_3",
+    "encoder_pins": "^EXP2_3, ^EXP2_5",
+    "click_pin": "^!EXP1_2"
+   },
+   "output_pin beeper": {
+    "pin": "EXP1_1"
+   }
+  }
+ },
+ {
+  "titulo": "\"RepRapDiscount 2004 Smart Controller\" type displays",
+  "nota": "",
+  "secs": {
+   "display": {
+    "lcd_type": "hd44780",
+    "rs_pin": "EXP1_4",
+    "e_pin": "EXP1_3",
+    "d4_pin": "EXP1_5",
+    "d5_pin": "EXP1_6",
+    "d6_pin": "EXP1_7",
+    "d7_pin": "EXP1_8",
+    "encoder_pins": "^EXP2_3, ^EXP2_5",
+    "click_pin": "^!EXP1_2"
+   },
+   "output_pin beeper": {
+    "pin": "EXP1_1"
+   }
+  }
+ },
+ {
+  "titulo": "128x64 Full Graphic Creality CR10 / ENDER 3 stockdisplay",
+  "nota": "This section is used for a Creality \"12864\" display with a single ribbon cable between the display's EXP3 plug and the micro-controller board's EXP1 connector.",
+  "secs": {
+   "display": {
+    "lcd_type": "st7920",
+    "cs_pin": "EXP1_7",
+    "sclk_pin": "EXP1_6",
+    "sid_pin": "EXP1_8",
+    "encoder_pins": "^EXP1_5, ^EXP1_3",
+    "click_pin": "^!EXP1_2"
+   },
+   "output_pin beeper": {
+    "pin": "EXP1_1"
+   }
+  }
+ },
+ {
+  "titulo": "MKS Mini 12864 LCD",
+  "nota": "Make sure that the EXP1 and EXP2 are rotated correctly on the display board. The cutouts on the connectors should be towards the center of the PCB. See: https://reprap.org/wiki/MKS_MINI_12864#Physical_Interface If they are wrong, the connector housing can be pried off carefully with a small screwdriver and relocated the correct way.",
+  "secs": {
+   "display": {
+    "lcd_type": "uc1701",
+    "cs_pin": "EXP1_6",
+    "a0_pin": "EXP1_7",
+    "contrast": "40",
+    "encoder_pins": "^EXP2_3, ^EXP2_5",
+    "click_pin": "^!EXP1_2"
+   },
+   "output_pin beeper": {
+    "pin": "EXP1_1"
+   }
+  }
+ },
+ {
+  "titulo": "Anet 128x64 LCD with alternative wiring (ANET_FULL_GRAPHICS_LCD_ALT_WIRING in Marlin)",
+  "nota": "",
+  "secs": {
+   "display": {
+    "lcd_type": "st7920",
+    "cs_pin": "EXP1_8",
+    "sclk_pin": "EXP1_4",
+    "sid_pin": "EXP1_6",
+    "encoder_pins": "^!EXP1_7, ^!EXP1_5",
+    "click_pin": "^!EXP1_3"
+   },
+   "output_pin beeper": {
+    "pin": "EXP1_1"
+   }
+  }
+ },
+ {
+  "titulo": "Fysetc Mini 12864Panel v2.1 (with neopixel backlight leds)",
+  "nota": "",
+  "secs": {
+   "display": {
+    "lcd_type": "uc1701",
+    "cs_pin": "EXP1_3",
+    "a0_pin": "EXP1_4",
+    "rst_pin": "EXP1_5",
+    "contrast": "63",
+    "encoder_pins": "^EXP2_5, ^EXP2_3",
+    "click_pin": "^!EXP1_2"
+   },
+   "output_pin beeper": {
+    "pin": "EXP1_1"
+   },
+   "neopixel fysetc_mini12864": {
+    "pin": "EXP1_6",
+    "chain_count": "3",
+    "color_order": "RGB",
+    "initial_RED": "0.4",
+    "initial_GREEN": "0.4",
+    "initial_BLUE": "0.4"
+   }
+  }
+ }
+]

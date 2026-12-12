@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Prepara o Raspberry Pi para um acelerómetro ADXL345 ligado por SPI.
+# Prepares the Raspberry Pi for an ADXL345 accelerometer wired over SPI.
+# Segue os passos da documentação do Klipper (RPi_microcontroller e Measuring_Resonances):
+#   1 SPI  2 dependências  3 NumPy no Klipper  4 compilar o MCU Linux  5 instalar o serviço
+# Uso / Usage: kf-adxl-setup [pt|en]   (root, via sudo; trabalha para SUDO_USER)
+# KF_DRYRUN=1 mostra os comandos de sistema sem os executar / shows system commands without running them.
+set -euo pipefail
+
+L="${1:-${KF_LANG:-pt}}"
+m() { if [ "$L" = "en" ]; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
+
+DRY="${KF_DRYRUN:-0}"
+USER_NAME="${SUDO_USER:-${KF_USER:-$(id -un)}}"
+USER_HOME="$(getent passwd "$USER_NAME" | cut -d: -f6)"
+KLIPPER_DIR="${KF_KLIPPER_DIR:-$USER_HOME/klipper}"
+KLIPPY_ENV="${KF_KLIPPY_ENV:-$USER_HOME/klippy-env}"
+WORK="${KF_WORK_DIR:-$USER_HOME/.klipper_facil}/linux-mcu"
+BOOT_CFG="${KF_BOOT_CONFIG:-}"
+NEED_REBOOT=0
+
+run() {
+  if [ "$DRY" = "1" ]; then echo "[$(m 'simulação' 'dry run')] $*"; else "$@"; fi
+}
+as_user() {
+  if [ "$(id -u)" = "$(id -u "$USER_NAME")" ]; then "$@"; else runuser -u "$USER_NAME" -- "$@"; fi
+}
+fail() { m "ERRO: $1" "ERROR: $2"; echo "RESULT: erro"; exit 1; }
+
+[ -f "$KLIPPER_DIR/Makefile" ] || fail "Klipper não encontrado em $KLIPPER_DIR" "Klipper not found in $KLIPPER_DIR"
+[ "$(id -u)" = "0" ] || fail "este ajudante tem de correr como root (o assistente usa sudo)" "this helper must run as root (the assistant uses sudo)"
+
+m "==> 1/5 A ativar o SPI" "==> 1/5 Enabling SPI"
+if [ -z "$BOOT_CFG" ]; then
+  if [ -f /boot/firmware/config.txt ]; then BOOT_CFG=/boot/firmware/config.txt; else BOOT_CFG=/boot/config.txt; fi
+  [ "$DRY" = "1" ] && BOOT_CFG=""
+fi
+if [ -z "$BOOT_CFG" ]; then
+  echo "[$(m 'simulação' 'dry run')] $(m 'ativar dtparam=spi=on no ficheiro de arranque' 'enable dtparam=spi=on in the boot file')"
+elif grep -Eq '^dtparam=spi=on' "$BOOT_CFG"; then
+  m "SPI já estava ativo." "SPI was already enabled."
+else
+  if grep -Eq '^#[[:space:]]*dtparam=spi=on' "$BOOT_CFG"; then
+    sed -i -E 's/^#[[:space:]]*dtparam=spi=on/dtparam=spi=on/' "$BOOT_CFG"
+  else
+    printf '\ndtparam=spi=on\n' >> "$BOOT_CFG"
+  fi
+  NEED_REBOOT=1
+  m "SPI ativado (é preciso reiniciar o Pi no fim)." "SPI enabled (the Pi must be rebooted at the end)."
+fi
+
+m "==> 2/5 A instalar dependências do sistema" "==> 2/5 Installing system dependencies"
+run apt-get update
+run apt-get install -y python3-numpy python3-matplotlib libopenblas-dev
+if ! run apt-get install -y libatlas-base-dev; then
+  m "(libatlas-base-dev não existe nesta versão do sistema; não é necessário)" "(libatlas-base-dev does not exist on this system version; not needed)"
+fi
+
+m "==> 3/5 A instalar o NumPy no Klipper (pode demorar 10 a 20 minutos, não feches a página)" "==> 3/5 Installing NumPy for Klipper (can take 10 to 20 minutes, do not close the page)"
+if [ -x "$KLIPPY_ENV/bin/python" ] && "$KLIPPY_ENV/bin/python" -c 'import numpy' 2>/dev/null; then
+  m "NumPy já está instalado no Klipper." "NumPy is already installed for Klipper."
+elif [ "$DRY" = "1" ]; then
+  echo "[$(m 'simulação' 'dry run')] $KLIPPY_ENV/bin/pip install -v \"numpy<1.26\""
+else
+  [ -x "$KLIPPY_ENV/bin/pip" ] || fail "ambiente do Klipper não encontrado em $KLIPPY_ENV" "Klipper environment not found in $KLIPPY_ENV"
+  as_user "$KLIPPY_ENV/bin/pip" install -v "numpy<1.26"
+  "$KLIPPY_ENV/bin/python" -c 'import numpy' || fail "o NumPy não ficou a funcionar" "NumPy is not working after install"
+fi
+
+m "==> 4/5 A compilar o microcontrolador Linux do Pi" "==> 4/5 Building the Pi's Linux microcontroller"
+mkdir -p "$WORK"
+chown -R "$USER_NAME": "$WORK" 2>/dev/null || true
+CFG="$WORK/linux.config"
+printf 'CONFIG_LOW_LEVEL_OPTIONS=y\nCONFIG_MACH_LINUX=y\n' > "$CFG"
+chown "$USER_NAME": "$CFG" 2>/dev/null || true
+as_user make -C "$KLIPPER_DIR" KCONFIG_CONFIG="$CFG" OUT="$WORK/out/" olddefconfig
+grep -q '^CONFIG_MACH_LINUX=y' "$CFG" || fail "o Klipper não aceitou a opção do MCU Linux" "Klipper did not accept the Linux MCU option"
+as_user make -C "$KLIPPER_DIR" KCONFIG_CONFIG="$CFG" OUT="$WORK/out/" "-j$(nproc)"
+[ -s "$WORK/out/klipper.elf" ] || fail "a compilação não gerou o klipper.elf" "the build did not produce klipper.elf"
+
+m "==> 5/5 A instalar e arrancar o serviço do microcontrolador Linux" "==> 5/5 Installing and starting the Linux microcontroller service"
+run install -m 755 "$WORK/out/klipper.elf" /usr/local/bin/klipper_mcu
+run install -m 644 "$KLIPPER_DIR/scripts/klipper-mcu.service" /etc/systemd/system/klipper-mcu.service
+run usermod -a -G tty "$USER_NAME"
+run systemctl daemon-reload
+run systemctl enable klipper-mcu
+run systemctl restart klipper-mcu
+
+echo
+if [ "$NEED_REBOOT" = "1" ]; then
+  m "Feito. Falta reiniciar o Pi para o SPI ficar ativo." "Done. The Pi must be rebooted for SPI to become active."
+  echo "RESULT: reiniciar"
+else
+  m "Feito." "Done."
+  echo "RESULT: ok"
+fi

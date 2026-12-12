@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Prepara a UART de hardware do Raspberry Pi (GPIO14/15, /dev/ttyAMA0) para falar com a placa da impressora.
+# Prepares the Raspberry Pi's hardware UART (GPIO14/15, /dev/ttyAMA0) to talk to the printer board.
+#   1 enable_uart=1 e overlay miniuart-bt (a UART completa fica nos pinos GPIO)   2 tirar a consola série do cmdline.txt
+#   3 desativar o login por série   4 dar acesso ao utilizador (grupo dialout)
+# Uso / Usage: kf-uart-setup [pt|en]   (root, via sudo; trabalha para SUDO_USER)
+# KF_DRYRUN=1 mostra os comandos de sistema sem os executar / shows system commands without running them.
+set -euo pipefail
+
+L="${1:-${KF_LANG:-pt}}"
+m() { if [ "$L" = "en" ]; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
+DRY="${KF_DRYRUN:-0}"
+USER_NAME="${SUDO_USER:-${KF_USER:-$(id -un)}}"
+BOOT_CFG="${KF_BOOT_CONFIG:-}"
+CMDLINE="${KF_CMDLINE:-}"
+NEED_REBOOT=0
+
+run() { if [ "$DRY" = "1" ]; then echo "[$(m 'simulação' 'dry run')] $*"; else "$@"; fi; }
+fail() { m "ERRO: $1" "ERROR: $2"; echo "RESULT: erro"; exit 1; }
+[ "$(id -u)" = "0" ] || fail "este ajudante tem de correr como root (o assistente usa sudo)" "this helper must run as root (the assistant uses sudo)"
+
+if [ -z "$BOOT_CFG" ]; then
+  if [ -f /boot/firmware/config.txt ]; then BOOT_CFG=/boot/firmware/config.txt; else BOOT_CFG=/boot/config.txt; fi
+  [ "$DRY" = "1" ] && BOOT_CFG=""
+fi
+if [ -z "$CMDLINE" ]; then
+  if [ -f /boot/firmware/cmdline.txt ]; then CMDLINE=/boot/firmware/cmdline.txt; else CMDLINE=/boot/cmdline.txt; fi
+  [ "$DRY" = "1" ] && CMDLINE=""
+fi
+
+m "==> 1/4 A ativar a UART nos pinos GPIO" "==> 1/4 Enabling the UART on the GPIO pins"
+if [ -z "$BOOT_CFG" ]; then
+  echo "[$(m 'simulação' 'dry run')] enable_uart=1, dtoverlay=miniuart-bt"
+else
+  if grep -Eq '^enable_uart=1' "$BOOT_CFG"; then
+    m "enable_uart já estava ativo." "enable_uart was already set."
+  else
+    if grep -Eq '^#?[[:space:]]*enable_uart=' "$BOOT_CFG"; then
+      sed -i -E 's/^#?[[:space:]]*enable_uart=.*/enable_uart=1/' "$BOOT_CFG"
+    else
+      printf '\nenable_uart=1\n' >> "$BOOT_CFG"
+    fi
+    NEED_REBOOT=1
+  fi
+  if grep -Eq '^dtoverlay=(disable-bt|miniuart-bt)' "$BOOT_CFG"; then
+    m "O Bluetooth já está fora da UART completa." "Bluetooth is already off the full UART."
+  else
+    printf 'dtoverlay=miniuart-bt\n' >> "$BOOT_CFG"
+    NEED_REBOOT=1
+    m "Bluetooth movido para a mini UART (a UART completa fica nos pinos GPIO)." "Bluetooth moved to the mini UART (the full UART stays on the GPIO pins)."
+  fi
+fi
+
+m "==> 2/4 A tirar a consola série do arranque" "==> 2/4 Removing the serial console from boot"
+if [ -z "$CMDLINE" ]; then
+  echo "[$(m 'simulação' 'dry run')] $(m 'remover console=serial0/ttyAMA0 do cmdline.txt' 'remove console=serial0/ttyAMA0 from cmdline.txt')"
+elif grep -Eq 'console=(serial0|ttyAMA0|ttyS0),[0-9]+' "$CMDLINE"; then
+  sed -i -E 's/[[:space:]]*console=(serial0|ttyAMA0|ttyS0),[0-9]+//g' "$CMDLINE"
+  NEED_REBOOT=1
+  m "Consola série removida." "Serial console removed."
+else
+  m "A consola série já não estava ativa." "The serial console was not active."
+fi
+
+m "==> 3/4 A desativar o login por série" "==> 3/4 Disabling the serial login"
+run systemctl disable --now serial-getty@ttyAMA0.service || true
+run systemctl disable --now serial-getty@ttyS0.service || true
+
+m "==> 4/4 A dar acesso à UART ao utilizador" "==> 4/4 Giving the user access to the UART"
+run usermod -a -G dialout "$USER_NAME"
+
+echo
+if [ "$NEED_REBOOT" = "1" ]; then
+  m "Feito. Falta reiniciar o Pi para a UART ficar ativa." "Done. The Pi must be rebooted for the UART to become active."
+  echo "RESULT: reiniciar"
+else
+  m "Feito." "Done."
+  echo "RESULT: ok"
+fi

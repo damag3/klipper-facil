@@ -34,11 +34,12 @@ sudo apt-get install -y python3 git build-essential python3-dev \
 
 say "==> A instalar o ajudante do acelerómetro (com permissão restrita)..." "==> Installing the accelerometer helper (with restricted permission)..."
 sudo install -m 755 -o root -g root "$APP_DIR/helpers/kf-adxl-setup" /usr/local/sbin/kf-adxl-setup
+sudo install -m 755 -o root -g root "$APP_DIR/helpers/kf-uart-setup" /usr/local/sbin/kf-uart-setup
 SUDOERS_TMP="$(mktemp)"
 cat > "$SUDOERS_TMP" <<RULE
-# Klipper Facil: permite à página preparar o ADXL e reiniciar o Pi, e mais nada.
-# Klipper Facil: lets the page prepare the ADXL and reboot the Pi, and nothing else.
-$USER ALL=(root) NOPASSWD: /usr/local/sbin/kf-adxl-setup, /usr/local/sbin/kf-adxl-setup pt, /usr/local/sbin/kf-adxl-setup en, /usr/bin/systemctl reboot
+# Klipper Facil: permite à página preparar o ADXL e a UART e reiniciar o Pi, e mais nada.
+# Klipper Facil: lets the page prepare the ADXL and the UART and reboot the Pi, and nothing else.
+$USER ALL=(root) NOPASSWD: /usr/local/sbin/kf-adxl-setup, /usr/local/sbin/kf-adxl-setup pt, /usr/local/sbin/kf-adxl-setup en, /usr/local/sbin/kf-uart-setup, /usr/local/sbin/kf-uart-setup pt, /usr/local/sbin/kf-uart-setup en, /usr/bin/systemctl reboot
 RULE
 if sudo visudo -cf "$SUDOERS_TMP" >/dev/null; then
   sudo install -m 440 -o root -g root "$SUDOERS_TMP" /etc/sudoers.d/klipper-facil

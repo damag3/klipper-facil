@@ -1,0 +1,101 @@
+{
+  "boards": [
+    {
+      "id": "skr-mini-e3-v3",
+      "nome": "BTT SKR Mini E3 V3",
+      "perfil": "generic-bigtreetech-skr-mini-e3-v3.0.cfg",
+      "chip": "STM32G0B1",
+      "flash": "sd_firmware_bin",
+      "kconfig": [
+        "CONFIG_LOW_LEVEL_OPTIONS=y",
+        "CONFIG_MACH_STM32=y",
+        "CONFIG_MACH_STM32G0B1=y",
+        "CONFIG_STM32_FLASH_START_2000=y",
+        "CONFIG_STM32_CLOCK_REF_8M=y",
+        "CONFIG_STM32_USB_PA11_PA12=y"
+      ],
+      "dicas": {
+        "probe_pin": "^PC14",
+        "probe_control_pin": "PA1",
+        "nota": "Pinos da porta de sonda desta placa, segundo a BigTreeTech. O teste da sonda confirma-os.",
+        "nota_en": "Probe-port pins of this board, according to BigTreeTech. The probe test confirms them."
+      },
+      "ligacao": "usb"
+    },
+    {
+      "id": "skr-mini-e3-v2",
+      "nome": "BTT SKR Mini E3 V2.0",
+      "perfil": "generic-bigtreetech-skr-mini-e3-v2.0.cfg",
+      "chip": "STM32F103",
+      "flash": "sd_firmware_bin",
+      "kconfig": [
+        "CONFIG_LOW_LEVEL_OPTIONS=y",
+        "CONFIG_MACH_STM32=y",
+        "CONFIG_MACH_STM32F103=y",
+        "CONFIG_STM32_FLASH_START_7000=y",
+        "CONFIG_STM32_USB_PA11_PA12=y",
+        "CONFIG_INITIAL_PINS=\"!PA14\""
+      ],
+      "ligacao": "usb"
+    },
+    {
+      "id": "skr-mini-e3-v1.2",
+      "nome": "BTT SKR Mini E3 V1.2",
+      "perfil": "generic-bigtreetech-skr-mini-e3-v1.2.cfg",
+      "chip": "STM32F103",
+      "flash": "sd_firmware_bin",
+      "kconfig": [
+        "CONFIG_LOW_LEVEL_OPTIONS=y",
+        "CONFIG_MACH_STM32=y",
+        "CONFIG_MACH_STM32F103=y",
+        "CONFIG_STM32_FLASH_START_7000=y",
+        "CONFIG_STM32_USB_PA11_PA12=y",
+        "CONFIG_INITIAL_PINS=\"!PC13\""
+      ],
+      "ligacao": "usb"
+    },
+    {
+      "id": "creality-v4.2.7",
+      "nome": "Creality v4.2.7 (Ender 3 e semelhantes)",
+      "perfil": "generic-creality-v4.2.7.cfg",
+      "chip": "STM32F103",
+      "flash": "sd_nome_unico",
+      "kconfig": [
+        "CONFIG_LOW_LEVEL_OPTIONS=y",
+        "CONFIG_MACH_STM32=y",
+        "CONFIG_MACH_STM32F103=y",
+        "CONFIG_STM32_FLASH_START_7000=y",
+        "CONFIG_STM32_SERIAL_USART1=y"
+      ],
+      "ligacao": "usb-serie"
+    },
+    {
+      "id": "creality-v4.2.10",
+      "nome": "Creality v4.2.10",
+      "perfil": "generic-creality-v4.2.10.cfg",
+      "chip": "STM32F103",
+      "flash": "sd_nome_unico",
+      "kconfig": [
+        "CONFIG_LOW_LEVEL_OPTIONS=y",
+        "CONFIG_MACH_STM32=y",
+        "CONFIG_MACH_STM32F103=y",
+        "CONFIG_STM32_FLASH_START_7000=y",
+        "CONFIG_STM32_SERIAL_USART1=y"
+      ],
+      "ligacao": "usb-serie"
+    },
+    {
+      "id": "skr-pico-v1.0",
+      "nome": "BTT SKR Pico V1.0",
+      "perfil": "generic-bigtreetech-skr-pico-v1.0.cfg",
+      "chip": "RP2040",
+      "flash": "uf2",
+      "kconfig": [
+        "CONFIG_LOW_LEVEL_OPTIONS=y",
+        "CONFIG_MACH_RPXXXX=y",
+        "CONFIG_MACH_RP2040=y"
+      ],
+      "ligacao": "usb"
+    }
+  ]
+}

@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klipper Fácil</title>
+<style>
+  :root { --bg:#f4f6f9; --card:#fff; --tx:#1c2430; --mut:#667085; --bd:#dde2ea; --ac:#1f6feb; --ok:#1a7f37; --er:#c62828; --wa:#9a6700; --wab:#fff8e1; --code:#f0f2f5; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#12151a; --card:#1b2028; --tx:#e6e9ef; --mut:#98a2b3; --bd:#2c3340; --ac:#4c8dff; --ok:#3fb950; --er:#ff6b6b; --wa:#e3b341; --wab:#2a2410; --code:#10131a; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--tx); font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--bd); padding:10px 14px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; flex:1; }
+  #kstate { font-size:13px; color:var(--mut); }
+  #prog { display:flex; gap:5px; padding:10px 14px 0; max-width:820px; margin:0 auto; flex-wrap:wrap; }
+  #prog i { flex:1; min-width:22px; height:6px; border-radius:3px; background:var(--bd); cursor:pointer; }
+  #prog i.on { background:var(--ac); } #prog i.now { background:var(--ac); outline:2px solid var(--ac); outline-offset:2px; }
+  main { max-width:820px; margin:0 auto; padding:10px 14px 90px; }
+  .step { display:none; } .step.on { display:block; }
+  h2 { font-size:21px; margin:14px 0 4px; } .lead { color:var(--mut); margin:0 0 14px; }
+  .card { background:var(--card); border:1px solid var(--bd); border-radius:12px; padding:14px 16px; margin:12px 0; }
+  .card h3 { font-size:16px; margin:0 0 4px; }
+  .help { color:var(--mut); font-size:14px; margin:2px 0 8px; }
+  .warn { background:var(--wab); color:var(--wa); border-radius:8px; padding:8px 12px; font-size:14px; margin:8px 0; }
+  label { display:block; font-size:14px; margin:12px 0 3px; font-weight:600; }
+  input[type=text], select, textarea { width:100%; padding:10px 11px; border:1px solid var(--bd); border-radius:8px; background:var(--bg); color:var(--tx); font:inherit; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:0 14px; }
+  .radio { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border:1px solid var(--bd); border-radius:10px; margin:8px 0; cursor:pointer; font-weight:400; }
+  .radio input { margin-top:5px; } .radio b { display:block; }
+  button { background:var(--ac); color:#fff; border:0; border-radius:9px; padding:10px 18px; font:inherit; cursor:pointer; margin:8px 8px 0 0; }
+  button.sec { background:transparent; color:var(--ac); border:1px solid var(--ac); }
+  button.danger { background:var(--er); font-weight:700; margin:0; }
+  button:disabled { opacity:.5; cursor:default; }
+  pre { background:var(--code); border:1px solid var(--bd); border-radius:8px; padding:10px; font:12px/1.45 ui-monospace,Consolas,monospace; overflow:auto; white-space:pre-wrap; max-height:260px; margin:10px 0 0; }
+  textarea.mono { font:12px/1.45 ui-monospace,Consolas,monospace; }
+  .ok { color:var(--ok); } .er { color:var(--er); } .mut { color:var(--mut); }
+  .res { margin-top:8px; }
+  table { border-collapse:collapse; font-size:14px; } td, th { border:1px solid var(--bd); padding:4px 10px; text-align:left; }
+  details { margin-top:10px; } summary { cursor:pointer; color:var(--ac); }
+  nav { position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--bd); padding:10px 14px; display:flex; justify-content:space-between; }
+  nav button { margin:0; } #placa { margin-top:6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Klipper Fácil</h1>
+  <span id="kstate">a verificar…</span>
+  <select id="idioma" title="Idioma / Language" style="width:auto;padding:6px 8px"><option value="pt">Português</option><option value="en">English</option></select>
+  <button class="danger" id="stop" title="Para tudo imediatamente">⛔ PARAR</button>
+</header>
+<div id="prog"></div>
+<main>
+<div id="aviso-versao" class="warn" hidden><b>O programa no Pi está desatualizado em relação a esta página</b>, por isso algumas listas podem aparecer vazias ou botões podem falhar. Corre outra vez o instalador (<code>instalar-windows.bat</code>) ou, no Pi: <code>sudo systemctl restart klipper-facil</code>.</div>
+
+<!-- 1 -->
+<section class="step" data-t="Verificação">
+  <h2>Vamos configurar a tua impressora</h2>
+  <p class="lead">Fazemos isto por ordem, um passo de cada vez. Se algo falhar, a página explica o que fazer. Se não souberes uma resposta, deixa o valor que está.</p>
+  <div class="card"><h3>O teu Raspberry Pi</h3><div id="estado" class="mut">A verificar…</div></div>
+  <div class="warn">Em qualquer momento em que algo se mexa de forma estranha, carrega no botão vermelho <b>PARAR</b> no topo.</div>
+</section>
+
+<!-- 2 -->
+<section class="step" data-t="Placa">
+  <h2>Qual é a placa da tua impressora?</h2>
+  <p class="lead">É a placa electrónica grande, normalmente tem o nome escrito (ex.: <i>SKR Mini E3 V3</i>, <i>Creality 4.2.7</i>). Escreve parte do nome para pesquisar.</p>
+  <input type="text" id="filtro" placeholder="ex.: skr mini e3 v3 · creality 4.2.7 · octopus">
+  <select id="placa" size="7"></select>
+  <div id="placa-info" class="help"></div>
+</section>
+
+<!-- 3 -->
+<section class="step" data-t="Impressora">
+  <h2>Como é a tua impressora?</h2>
+  <p class="lead">Medidas aproximadas chegam. Podes afinar mais tarde.</p>
+  <div class="card">
+    <div class="grid">
+      <div><label>Cama, largura X (mm)</label><input type="text" id="max_x" value="220"></div>
+      <div><label>Cama, profundidade Y (mm)</label><input type="text" id="max_y" value="220"></div>
+      <div><label>Altura máxima Z (mm)</label><input type="text" id="max_z" value="250"></div>
+    </div>
+    <label>Tensão da fonte de alimentação</label>
+    <select id="voltage"><option value="12">12 V</option><option value="24" selected>24 V</option></select>
+    <div class="help">Está escrita na etiqueta da fonte. É importante: define como o aquecimento é tratado.</div>
+    <label>Quantos motores tem o eixo Z (o que sobe e desce)?</label>
+    <select id="z_motors"><option value="1">1 motor</option><option value="2p">2 motores ligados em paralelo ao mesmo conector</option><option value="2s">2 motores ligados em série ao mesmo conector</option></select>
+    <details><summary>Opções avançadas (podes ignorar)</summary>
+      <label>Extrusor: rotation_distance</label><input type="text" id="rotation_distance" placeholder="vazio = valor da placa (calibra-se mais à frente)">
+      <label>Tipo de termístor do bico</label><input type="text" id="therm_hotend" list="termis" placeholder="vazio = valor da placa">
+      <label>Tipo de termístor da cama</label><input type="text" id="therm_bed" list="termis" placeholder="vazio = valor da placa">
+      <datalist id="termis"><option>EPCOS 100K B57560G104F</option><option>ATC Semitec 104GT-2</option><option>Generic 3950</option><option>NTC 100K MGB18-104F39050L32</option></datalist>
+    </details>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="step" data-t="Sensores">
+  <h2>Tens sensores extra?</h2>
+  <p class="lead">Escolhe o que tens montado.</p>
+  <div class="card">
+    <h3>Sonda de nivelamento (mede a cama por ti)</h3>
+    <label class="radio"><input type="radio" name="ptype" value="" checked><span><b>Não tenho</b>Uso um fim de curso normal no eixo Z.</span></label>
+    <label class="radio"><input type="radio" name="ptype" value="switch"><span><b>Tenho uma sonda simples</b>MicroProbe, sonda indutiva ou de contacto.</span></label>
+    <label class="radio"><input type="radio" name="ptype" value="bltouch"><span><b>Tenho um BLTouch ou 3DTouch</b>A sonda com um pino que desce.</span></label>
+    <div id="probe-campos" hidden>
+      <div class="grid">
+        <div><label>Pino do sinal</label><input type="text" id="probe_pin" placeholder="ex.: ^PC14"></div>
+        <div id="ctrl-box" hidden><label>Pino de controlo (BLTouch)</label><input type="text" id="probe_control_pin" placeholder="ex.: PA1"></div>
+        <div><label>Afastamento X (mm)</label><input type="text" id="probe_x" value="0"></div>
+        <div><label>Afastamento Y (mm)</label><input type="text" id="probe_y" value="0"></div>
+      </div>
+      <div class="help" id="probe-dica"></div>
+      <div class="help">Afastamentos: a distância da sonda ao bico. Sonda à esquerda do bico = X negativo; à frente do bico = Y negativo. Mede com uma régua; não precisa de ser perfeito.</div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Acelerómetro ADXL345 (ajuda a eliminar as ondulações na impressão)</h3>
+    <label class="radio"><input type="checkbox" id="adxl"><span><b>Tenho um ADXL345 ligado ao Raspberry Pi</b>Opcional.</span></label>
+    <div id="adxl-campos" hidden>
+      <div class="help">Liga assim (com tudo desligado da corrente). <b>Só a 3,3 V, nunca a 5 V</b> ou estragas o Pi.</div>
+      <table><tr><th>ADXL345</th><th>Pino do Pi</th><th>Nome</th></tr>
+        <tr><td>3V3 (ou VCC)</td><td>01</td><td>3,3 V</td></tr><tr><td>GND</td><td>06</td><td>Terra</td></tr>
+        <tr><td>CS</td><td>24</td><td>GPIO08 (SPI0_CE0)</td></tr><tr><td>SDO</td><td>21</td><td>GPIO09 (MISO)</td></tr>
+        <tr><td>SDA</td><td>19</td><td>GPIO10 (MOSI)</td></tr><tr><td>SCL</td><td>23</td><td>GPIO11 (SCLK)</td></tr></table>
+      <div class="help" style="margin-top:8px">Depois de ligares, prepara o Pi (uma vez só). Pode demorar 10 a 20 minutos; não feches a página.</div>
+      <div id="adxl-estado" class="res"></div>
+      <button id="adxl-prep">Preparar o Pi para o ADXL</button>
+      <pre id="adxl-log" hidden></pre>
+      <div id="adxl-res" class="res"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ecra -->
+<section class="step" data-t="Ecrã">
+  <h2>Tens um ecrã na impressora?</h2>
+  <p class="lead">O ecrã é opcional: podes controlar tudo pelo Mainsail, no telemóvel ou no computador.</p>
+  <div class="card">
+    <label class="radio"><input type="radio" name="ecra" value="" checked><span><b>Não vou usar o ecrã da impressora</b>Uso o Mainsail. Se o ecrã disser <i>No printer attached!</i>, é normal e inofensivo.</span></label>
+    <label class="radio"><input type="radio" name="ecra" value="sim"><span><b>Quero usar o ecrã com o Klipper</b>Ecrã 12864, ou o ecrã tátil BigTreeTech (TFT) em "modo Marlin".</span></label>
+    <div id="lcd-campos" hidden>
+      <label>Tipo de ecrã</label><select id="lcd"></select>
+      <div class="help" id="lcd-nota"></div>
+      <div class="warn">Para a SKR Mini E3 V3, que só tem a ligação EXP1, o tipo normalmente certo é o da Creality (um só cabo). Se o ecrã ficar preto ou só com "Marlin Mode", experimenta outro tipo ou confirma o cabo.</div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Porque aparece "No printer attached!"?</h3>
+    <div class="help">Os ecrãs tácteis da BigTreeTech têm dois modos. No <b>modo tátil</b> falam com a placa pelo cabo série e só entendem o Marlin: como a placa agora corre Klipper, não há resposta e o ecrã avisa. Para usar o ecrã com o Klipper, põe-no em <b>modo Marlin</b> (emula um ecrã 12864) e liga-o pelos cabos EXP da placa, não pelo cabo série.</div>
+    <div class="help">Segundo relatos de utilizadores, mantém o botão do ecrã premido cerca de 3 segundos até aparecer a escolha entre modo tátil e modo Marlin. Confirma no manual do teu ecrã. Depois escolhe o tipo acima e cria a configuração outra vez no passo da Configuração.</div>
+  </div>
+  <div class="card">
+    <h3>Ecrã preto em modo Marlin? Verifica por ordem</h3>
+    <ol class="help">
+      <li><b>Um só cabo de 10 pinos</b> entre a ligação <b>EXP1</b> da placa e a <b>EXP3</b> do ecrã (bem encaixado e na orientação certa). Desliga o cabo de série de 5 pinos enquanto testas: em modo Marlin não é usado.</li>
+      <li><b>O Klipper tem de estar pronto</b> (verde, no topo) e a configuração tem de incluir o ecrã: escolhe acima "Quero usar o ecrã", cria a configuração outra vez e guarda-a.</li>
+      <li><b>Põe o ecrã em modo Marlin e reinicia o Klipper</b> (botão no passo dos Testes): o Klipper só desenha no ecrã quando arranca, e se o ecrã arrancou depois, pode ficar preto.</li>
+      <li>Se continuar preto, desliga e volta a ligar o cabo de fita com o Klipper já pronto, e faz o teste do ecrã no passo dos Testes (mensagem e apito) para perceber onde falha.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="step" data-t="Firmware">
+  <h2>Pôr o Klipper na placa</h2>
+  <p class="lead">A placa precisa de um programa próprio (o firmware). Compilamo-lo aqui no Pi, na versão certa.</p>
+  <div class="card">
+    <h3>Como a placa liga ao Raspberry Pi?</h3>
+    <div class="help" id="ligacao-info"></div>
+    <label class="radio"><input type="radio" name="conexao" value="usb" checked><span><b>Por USB</b>Cabo USB entre a placa e o Pi (o mais comum e o mais simples).</span></label>
+    <label class="radio"><input type="radio" name="conexao" value="uart"><span><b>Por UART (pinos GPIO do Pi)</b>Avançado: dois fios entre a UART da placa e os pinos do Pi.</span></label>
+    <div id="uart-campos" hidden>
+      <div class="warn">Com tudo desligado da corrente. A UART é de 3,3 V. Liga o TX de um ao RX do outro (cruzados) e a massa (GND) com a massa.</div>
+      <table><tr><th>Pino do Pi</th><th>Nome</th><th>Liga à placa</th></tr>
+        <tr><td>8</td><td>GPIO14 (TXD)</td><td>RX da placa</td></tr><tr><td>10</td><td>GPIO15 (RXD)</td><td>TX da placa</td></tr>
+        <tr><td>6</td><td>GND (terra)</td><td>GND da placa</td></tr></table>
+      <label>UART do firmware da placa</label><select id="uart_sel"></select>
+      <div class="help">Tem de ser a UART que a tua placa liga ao conector que vais usar (vê o esquema da placa). Os pinos são os que o Klipper indica para cada UART.</div>
+      <label>Velocidade (baud)</label><input type="text" id="baud" value="250000">
+      <div class="help">Mantém 250000, o valor que o Klipper recomenda. A placa e o Pi têm de usar a mesma velocidade. Com o firmware em UART, a placa deixa de aparecer por USB.</div>
+      <div id="uart-estado" class="res"></div>
+      <button id="uart-prep">Preparar a UART do Pi</button>
+      <pre id="uart-log" hidden></pre>
+      <div id="uart-res" class="res"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div id="fw-aviso" class="help">Escolhe primeiro a placa.</div>
+    <button id="compilar" hidden>Compilar o firmware</button>
+    <details id="avancado" hidden><summary>A tua placa não está na lista: indicar as opções à mão</summary>
+      <p class="help">Cola as opções de compilação (uma por linha, formato <code>CONFIG_XXX=valor</code>); as notas do Klipper para a placa vêm no passo da placa.</p>
+      <textarea class="mono" id="kconfig" rows="6"></textarea>
+      <label>Como a placa recebe o firmware</label>
+      <select id="flash"><option value="sd_firmware_bin">Cartão SD, ficheiro firmware.bin (BTT)</option><option value="sd_nome_unico">Cartão SD, nome diferente de cada vez (Creality)</option><option value="uf2">Unidade USB RPI-RP2 (RP2040)</option></select>
+      <button class="sec" id="uart-add" hidden>Acrescentar a UART escolhida às opções</button>
+      <button class="sec" id="compilar-custom">Compilar com estas opções</button>
+    </details>
+    <pre id="log" hidden></pre>
+    <div id="fw-res" class="res"></div>
+  </div>
+  <div class="card" id="usb-card">
+    <h3>Depois do flash: liga a placa ao Pi por USB</h3>
+    <button class="sec" id="detetar">Detetar a placa</button>
+    <label>Ligação da placa ao Pi</label>
+    <select id="mcu_serial"></select>
+    <div class="help">Se já tinhas o Klipper na placa, salta a compilação e escolhe aqui a ligação.</div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="step" data-t="Configuração">
+  <h2>Criar a configuração</h2>
+  <p class="lead">Com as tuas respostas, criamos o ficheiro de configuração e ligamos o Klipper.</p>
+  <div class="card">
+    <button id="gerar">1. Criar a configuração</button>
+    <div id="cfg-box" hidden>
+      <details><summary>Ver o ficheiro (só para curiosos)</summary><textarea class="mono" id="cfg" rows="14" spellcheck="false"></textarea></details>
+      <button id="guardar">2. Guardar e ligar o Klipper</button>
+    </div>
+    <div id="cfg-msg" class="res"></div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="step" data-t="Testes">
+  <h2>Testes de segurança</h2>
+  <p class="lead">Antes de aquecer ou mover a sério, confirmamos que tudo está bem ligado. Faz por ordem.</p>
+
+  <div class="card"><h3>1. Temperaturas</h3><div class="help">Com a impressora fria, devem mostrar a temperatura da sala (cerca de 15 a 35 °C).</div>
+    <button class="t-run" data-fn="testTemp">Ler temperaturas</button><div class="res" id="r-temp"></div></div>
+
+  <div class="card"><h3>2. Fins de curso</h3>
+    <div class="help"><b>A.</b> Não toques em nada nos fins de curso e carrega em Testar.</div>
+    <button class="t-run" data-fn="testEndA">Testar (sem tocar)</button><div class="res" id="r-endA"></div>
+    <div class="help" style="margin-top:12px"><b>B.</b> Carrega com o dedo no fim de curso do eixo e mantém. Depois carrega em Testar.</div>
+    <div id="end-axes"></div><div class="res" id="r-endB"></div></div>
+
+  <div class="card" id="c-probe"><h3>3. Sonda</h3>
+    <div class="help"><b>A.</b> Afasta tudo da sonda (cama longe) e testa.</div>
+    <span id="bl-btns" hidden><button class="sec t-run" data-fn="blDown">Baixar o pino</button><button class="sec t-run" data-fn="blUp">Subir o pino</button></span>
+    <button class="t-run" data-fn="testProbeA">Testar (nada perto)</button><div class="res" id="r-probeA"></div>
+    <div class="help" style="margin-top:12px"><b>B.</b> Aproxima um objeto metálico da sonda (ou, no BLTouch, empurra o pino para cima) e testa.</div>
+    <button class="t-run" data-fn="testProbeB">Testar (com metal perto)</button><div class="res" id="r-probeB"></div></div>
+
+  <div class="card"><h3>4. Direção dos motores</h3>
+    <div class="warn">Tem a mão no botão PARAR. Cada teste move cerca de 1 cm (o Z, 5 mm; o extrusor, 10 mm de filamento). Deixa o bico longe da cama.</div>
+    <label>Para o extrusor (E): temperatura do bico (°C)</label><input type="text" id="dir_e_t" value="200">
+    <div class="help">O extrusor precisa de filamento carregado e de bico quente: vai aquecer e empurrar 10 mm. Usa a temperatura do teu filamento.</div>
+    <div id="dir-box"></div></div>
+
+  <div class="card" id="c-ecra"><h3>5. Ecrã da impressora</h3>
+    <div class="help">Com o ecrã em modo Marlin, o cabo EXP ligado e o Klipper pronto.</div>
+    <div id="ecra-estado" class="res"></div>
+    <button class="sec" id="ecra-reiniciar">Reiniciar o Klipper (volta a iniciar o ecrã)</button>
+    <button class="t-run" data-fn="ecraMsg">Mostrar uma mensagem no ecrã</button>
+    <button class="t-run" data-fn="ecraApito">Fazer o ecrã apitar</button>
+    <div class="res" id="r-ecra"></div></div>
+
+  <div class="card" id="c-adxl"><h3>6. Acelerómetro</h3>
+    <button class="t-run" data-fn="testAdxl">Testar o ADXL</button><div class="res" id="r-adxl"></div></div>
+</section>
+
+<!-- 8 -->
+<section class="step" data-t="Calibração">
+  <h2>Afinar a impressora</h2>
+  <p class="lead">Cada passo guarda o resultado. Podes fazer um de cada vez e voltar depois.</p>
+
+  <div class="card"><h3>PID do bico</h3><div class="help">Ensina o bico a manter a temperatura estável. O bico aquece: fica por perto. Cerca de 5 minutos.</div>
+    <label>Temperatura (°C)</label><input type="text" id="pid_hotend_t" value="200">
+    <button class="c-run" data-acao="pid_hotend" data-temp="pid_hotend_t" data-save="1">Calibrar o bico</button><div class="res" id="r-pid_hotend"></div></div>
+
+  <div class="card"><h3>PID da cama</h3><div class="help">O mesmo para a cama quente. Pode demorar uns 10 minutos.</div>
+    <label>Temperatura (°C)</label><input type="text" id="pid_bed_t" value="60">
+    <button class="c-run" data-acao="pid_bed" data-temp="pid_bed_t" data-save="1">Calibrar a cama</button><div class="res" id="r-pid_bed"></div></div>
+
+  <div class="card c-sonda"><h3>Altura do bico (primeira camada)</h3>
+    <div class="help">Com um papel entre o bico e a cama, desce o bico aos poucos até o papel ficar levemente preso, e aceita.</div>
+    <button id="z-start">Começar</button>
+    <div id="z-ctl" hidden>
+      <label>Tamanho do passo</label>
+      <select id="z-step"><option value="1">1 mm (grande)</option><option value="0.5">0,5 mm</option><option value="0.1" selected>0,1 mm</option><option value="0.05">0,05 mm (fino)</option></select>
+      <button class="sec" id="z-down">⬇ Descer</button><button class="sec" id="z-up">⬆ Subir</button><button id="z-ok">✔ O papel está levemente preso: aceitar</button><button class="sec" id="z-cancel">Cancelar</button>
+    </div><div class="res" id="r-zoffset"></div></div>
+
+  <div class="card c-sonda"><h3>Nivelamento da cama</h3><div class="help">A sonda mede a cama em vários pontos e o Klipper compensa as diferenças. Cerca de 5 minutos.</div>
+    <button class="c-run" data-acao="mesh" data-save="1">Medir a cama</button><div class="res" id="r-mesh"></div></div>
+
+  <div class="card"><h3>Extrusor: quantidade de plástico (passos do motor E)</h3>
+    <div class="help">1) Marca o filamento com uma caneta a 120 mm da entrada do extrusor. 2) Carrega em Extrudir (sai 100 mm). 3) Mede a distância da entrada do extrusor até à marca e escreve-a abaixo.</div>
+    <label>Temperatura do bico (°C)</label><input type="text" id="ext_t" value="200">
+    <button class="c-run" data-acao="extrusor" data-temp="ext_t" data-save="0">Extrudir 100 mm</button><div class="res" id="r-extrusor"></div>
+    <label>Distância medida (mm)</label><input type="text" id="ext_medido" placeholder="ex.: 22">
+    <button class="sec" id="ext-aplicar">Calcular e aplicar</button><div class="res" id="r-ext-aplicar"></div></div>
+
+  <div class="card"><h3>Avanço de pressão (opcional: cantos mais limpos)</h3>
+    <div class="help">1) Carrega em Preparar. 2) No Mainsail, imprime uma torre alta e fina com cantos vivos (o Klipper explica o modelo na documentação "Pressure Advance"). 3) Mede, em mm, a altura onde os cantos ficam melhores e escreve-a abaixo.</div>
+    <label>Tipo de extrusor</label>
+    <select id="pa_tipo"><option value="direct">Direct drive (motor junto ao bico)</option><option value="bowden">Bowden (tubo longo)</option></select>
+    <button class="c-run" data-acao="pa_preparar" data-save="0">Preparar o teste</button><div class="res" id="r-pa_preparar"></div>
+    <label>Altura medida (mm)</label><input type="text" id="pa_altura" placeholder="ex.: 12.9">
+    <button class="sec" id="pa-aplicar">Calcular e aplicar</button><div class="res" id="r-pa-aplicar"></div></div>
+
+  <div class="card c-adxl"><h3>Vibrações (input shaper)</h3>
+    <div class="warn">A impressora vai vibrar e fazer barulho durante alguns minutos em cada eixo. Tira tudo de cima da mesa.</div>
+    <div class="help">O ADXL tem de estar no sítio certo para cada eixo. Se a <b>cama</b> se move no eixo Y (a maioria das i3, como a Ender 3 ou a Prusa i3 e clones): no eixo X o sensor vai na cabeça de impressão; no eixo Y vai na cama. Se a cabeça faz os dois movimentos (CoreXY, por exemplo), o sensor fica sempre na cabeça. Entre as duas medições mudas o sensor com calma: só carregas em Iniciar quando ele estiver bem fixo.</div>
+    <label>Eixo X</label>
+    <div class="help">1. Fixa o ADXL na cabeça de impressão (junto ao bico) e carrega em Iniciar X.</div>
+    <button class="c-run" data-acao="shaper_x" data-save="0">Iniciar X</button><div class="res" id="r-shaper_x"></div>
+    <label>Eixo Y</label>
+    <div class="help">2. Muda o ADXL para a cama (se a tua cama se move no eixo Y; senão deixa-o na cabeça) e carrega em Iniciar Y.</div>
+    <button class="c-run" data-acao="shaper_y" data-save="0">Iniciar Y</button><div class="res" id="r-shaper_y"></div>
+    <label>Guardar</label>
+    <div class="help">3. Quando os dois eixos estiverem medidos, guarda os resultados.</div>
+    <button class="sec" id="shaper-save">Guardar resultados</button><div class="res" id="r-shaper-save"></div></div>
+</section>
+
+<!-- 9 -->
+<section class="step" data-t="Pronto">
+  <h2>Está pronta 🎉</h2>
+  <p class="lead">A impressora está configurada e calibrada. Agora é só imprimir.</p>
+  <div class="card"><a id="lnk" href="#"><button>Abrir o Mainsail (a interface de impressão)</button></a>
+    <div class="help" style="margin-top:10px">No Mainsail carregas o ficheiro .gcode e começas a impressão. Podes voltar a esta página quando quiseres repetir um teste ou uma calibração.</div></div>
+</section>
+</main>
+
+<nav><button class="sec" id="back">← Voltar</button><button id="next">Seguinte →</button></nav>
+
+<script src="/i18n.js"></script>
+<script>
+/* ---------- idioma ---------- */
+const LANG = localStorage.getItem('kf_lang') || ((navigator.language || 'pt').toLowerCase().startsWith('pt') ? 'pt' : 'en');
+const EN = window.KF_EN || {};
+const falta = k => { if (LANG === 'en' && window.KF_DEBUG) (window.KF_MISSING = window.KF_MISSING || []).push(k); };
+const t = (pt, v) => {
+  if (LANG === 'en' && !EN[pt]) falta(pt);
+  const s = (LANG === 'en' && EN[pt]) || pt;
+  return v ? s.replace(/\{(\w+)\}/g, (_, k) => (k in v ? v[k] : '')) : s;
+};
+const NOKEY = ['SCRIPT', 'STYLE', 'PRE', 'TEXTAREA', 'SELECT'];
+function candidatosEstaticos() {
+  const out = [];
+  document.querySelectorAll('header *, main *, nav *').forEach(el => {
+    if (NOKEY.includes(el.tagName) || el.closest('[data-tr]')) return;
+    if (![...el.children].every(c => ['B', 'I', 'CODE', 'BR', 'A'].includes(c.tagName))) return;
+    const key = el.innerHTML.trim().replace(/\s+/g, ' ');
+    if (!key || !/[A-Za-zÀ-ÿ]/.test(key.replace(/<[^>]*>/g, ''))) return;
+    el.dataset.tr = '1'; out.push([el, key]);
+  });
+  return out;
+}
+function traduzEstatico() {
+  document.documentElement.lang = LANG;
+  if (LANG !== 'en') return;
+  candidatosEstaticos().forEach(([el, key]) => { if (EN[key]) el.innerHTML = EN[key]; else falta(key); });
+  document.querySelectorAll('[placeholder],[title]').forEach(el => {
+    if (el.closest('#prog')) return;
+    ['placeholder', 'title'].forEach(a => { const k = el.getAttribute(a); if (k && EN[k]) el.setAttribute(a, EN[k]); else if (k) falta(k); });
+  });
+  document.title = 'Klipper Facil';
+}
+function ligaIdioma() {
+  const s = document.querySelector('#idioma'); s.value = LANG;
+  s.onchange = () => { localStorage.setItem('kf_lang', s.value); location.reload(); };
+}
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = x => String(x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const api = async (p, body) => {
+  const h = {'X-Lang': LANG};
+  if (body !== undefined) h['Content-Type'] = 'application/json';
+  const r = await fetch(p, body !== undefined ? {method:'POST', headers:h, body:JSON.stringify(body)} : {headers:h});
+  const j = await r.json(); if (!r.ok) throw new Error(j.erro || r.statusText); return j;
+};
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const msg = (el, html, cls) => { el.innerHTML = `<span class="${cls||''}">${html}</span>`; };
+const VERSAO_PAGINA = '2026-12-11-a';
+let boards = [], perfil = '', pre = false, hints = {}, cur = 0;
+const steps = $$('.step');
+
+/* ---------- guardar respostas para não perder o progresso ---------- */
+const campos = ['max_x','max_y','max_z','voltage','z_motors','rotation_distance','therm_hotend','therm_bed','probe_pin','probe_control_pin','probe_x','probe_y','mcu_serial','lcd','uart_sel','baud'];
+function guarda() {
+  const o = {perfil, cur, adxl: $('#adxl').checked, ptype: ptype(), ecra: ecra(), conexao: conexao()};
+  campos.forEach(k => o[k] = $('#' + k).value);
+  localStorage.setItem('kf', JSON.stringify(o));
+}
+function carrega() {
+  try {
+    const o = JSON.parse(localStorage.getItem('kf') || '{}');
+    if (o.z_motors === '2 em paralelo') o.z_motors = '2p';
+    if (o.z_motors === '2 em série') o.z_motors = '2s';
+    campos.forEach(k => { if (o[k] !== undefined && k !== 'mcu_serial' && k !== 'lcd' && k !== 'uart_sel') $('#' + k).value = o[k]; });
+    uartGuardado = o.uart_sel || ''; const rc = document.querySelector(`input[name=conexao][value="${o.conexao || 'usb'}"]`); if (rc) rc.checked = true;
+    lcdGuardado = o.lcd || ''; const re = document.querySelector(`input[name=ecra][value="${o.ecra || ''}"]`); if (re) re.checked = true;
+    $('#adxl').checked = !!o.adxl; perfil = o.perfil || ''; cur = o.cur || 0;
+    const r = document.querySelector(`input[name=ptype][value="${o.ptype || ''}"]`); if (r) r.checked = true;
+  } catch (e) {}
+}
+let lcdGuardado = '', uartGuardado = '', uarts = [];
+const conexao = () => (document.querySelector('input[name=conexao]:checked') || {}).value || 'usb';
+const ecra = () => (document.querySelector('input[name=ecra]:checked') || {}).value || '';
+const passo = nome => steps.findIndex(s => s.dataset.t === nome);
+const ptype = () => (document.querySelector('input[name=ptype]:checked') || {}).value || '';
+
+/* ---------- navegação ---------- */
+function mostra(n) {
+  cur = Math.max(0, Math.min(steps.length - 1, n));
+  steps.forEach((s, i) => s.classList.toggle('on', i === cur));
+  $$('#prog i').forEach((d, i) => { d.className = i < cur ? 'on' : i === cur ? 'now' : ''; });
+  $('#back').disabled = cur === 0; $('#next').style.visibility = cur === steps.length - 1 ? 'hidden' : 'visible';
+  atualizaVisibilidade(); guarda(); window.scrollTo(0, 0);
+  if (cur === 0) estado();
+}
+$('#prog').innerHTML = steps.map((s, i) => `<i title="${esc(t(s.dataset.t))}" data-i="${i}"></i>`).join('');
+$$('#prog i').forEach(d => d.onclick = () => mostra(+d.dataset.i));
+$('#next').onclick = () => {
+  if (cur === 1 && !perfil) { alert(t('Escolhe primeiro a tua placa.')); return; }
+  mostra(cur + 1);
+};
+$('#back').onclick = () => mostra(cur - 1);
+
+function atualizaVisibilidade() {
+  const x = ptype();
+  $('#probe-campos').hidden = !x; $('#ctrl-box').hidden = x !== 'bltouch'; $('#bl-btns').hidden = x !== 'bltouch';
+  $('#adxl-campos').hidden = !$('#adxl').checked; $('#lcd-campos').hidden = ecra() !== 'sim';
+  $('#uart-campos').hidden = conexao() !== 'uart'; $('#usb-card').hidden = conexao() === 'uart'; $('#uart-add').hidden = conexao() !== 'uart';
+  $('#c-probe').hidden = !x; $$('.c-sonda').forEach(e => e.hidden = !x);
+  $('#c-ecra').hidden = ecra() !== 'sim'; $('#c-adxl').hidden = !$('#adxl').checked; $$('.c-adxl').forEach(e => e.hidden = !$('#adxl').checked);
+  desenhaTestes(); if (ecra() === 'sim' && cur === passo('Testes')) ecraEstado().catch(() => {});
+}
+document.addEventListener('change', e => { if (e.target.closest('main')) { atualizaVisibilidade(); guarda(); } });
+
+/* ---------- PARAR ---------- */
+$('#stop').onclick = async () => {
+  try { await api('/api/stop', {}); alert(t('Parei tudo. Quando estiver seguro, carrega em OK e depois em "Reiniciar o Klipper".')); }
+  catch (e) { alert(t('Não consegui parar pelo Klipper. DESLIGA A IMPRESSORA DA CORRENTE.')); }
+  mostra(passo('Configuração')); msg($('#cfg-msg'), t('Parado.') + ' <button id="rk">' + t('Reiniciar o Klipper') + '</button>', 'er');
+  $('#rk').onclick = async () => { await api('/api/reiniciar-klipper', {}); await esperaKlipper($('#cfg-msg')); };
+};
+
+/* ---------- estado do Pi ---------- */
+async function estado() {
+  const s = await api('/api/status');
+  const ok = (b, x) => `<div class="${b ? 'ok' : 'er'}">${b ? '✔' : '✖'} ${x}</div>`;
+  $('#estado').innerHTML = ok(s.klipper_ok, s.klipper_ok ? t('Klipper instalado (versão {v})', {v: esc(s.commit.slice(0,7))}) : t('Klipper não encontrado em {d}', {d: esc(s.klipper_dir)}))
+    + ok(s.compilador, s.compilador ? t('Compilador do firmware instalado') : t('Falta o compilador do firmware (corre outra vez o instalador no Pi)'))
+    + (s.klippy ? ok(s.klippy === 'ready', s.klippy === 'ready' ? t('O Klipper está pronto') : t('O Klipper está {s}', {s: esc(s.klippy)})) : '<div class="mut">' + t('• O Klipper ainda não está ligado à placa (normal na primeira vez)') + '</div>');
+  $('#kstate').textContent = s.klippy === 'ready' ? t('● Klipper pronto') : s.klippy ? t('● Klipper: {s}', {s: s.klippy}) : t('● Klipper não ligado');
+  $('#kstate').style.color = s.klippy === 'ready' ? 'var(--ok)' : 'var(--mut)';
+  return s;
+}
+async function esperaKlipper(el) {
+  msg(el, t('A ligar o Klipper… (até 1 minuto)'), 'mut');
+  for (let i = 0; i < 40; i++) {
+    await sleep(2000);
+    try {
+      const s = await estado();
+      if (s.klippy === 'ready') { msg(el, t('✔ O Klipper está pronto.'), 'ok'); return true; }
+      if (s.klippy === 'shutdown' || s.klippy === 'error') { msg(el, t('✖ O Klipper reportou um problema: {m}', {m: esc(s.klippy_msg || s.klippy)}) + '<br>' + t('Confirma a ligação USB da placa e as linhas CONFIRMAR da configuração.'), 'er'); return false; }
+    } catch (e) {}
+  }
+  msg(el, t('✖ O Klipper não respondeu. Confirma que a placa está ligada ao Pi por USB.'), 'er'); return false;
+}
+
+/* ---------- ecrãs ---------- */
+let lcds = [];
+async function carregaLcds() {
+  let erro = '';
+  try { lcds = await api('/api/lcds'); } catch (e) { lcds = []; erro = e.message; }
+  $('#lcd').innerHTML = lcds.map(l => `<option value="${l.id}">${esc(l.titulo.replace(/\"/g, ''))}</option>`).join('');
+  if (!lcds.length) { $('#lcd-nota').innerHTML = `<span class="er">` + t('Não consegui obter a lista de ecrãs{x}. O programa no Pi deve estar desatualizado: corre outra vez o instalador.', {x: erro ? ' (' + esc(erro) + ')' : ''}) + `</span>`; return; }
+  if (lcdGuardado !== '') $('#lcd').value = lcdGuardado; notaLcd();
+}
+function notaLcd() { const l = lcds.find(x => String(x.id) === $('#lcd').value); $('#lcd-nota').textContent = l ? l.nota : ''; }
+$('#lcd').onchange = notaLcd;
+function sugereLcd(exp2) {
+  if (lcdGuardado !== '' || !lcds.length) return;
+  const l = lcds.find(x => exp2 ? x.titulo.startsWith('"RepRapDiscount 128x64') : /Creality/.test(x.titulo));
+  if (l) { $('#lcd').value = l.id; notaLcd(); }
+}
+
+/* ---------- placas ---------- */
+const norm = x => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+function desenhaPlacas() {
+  const f = norm($('#filtro').value);
+  $('#placa').innerHTML = boards.filter(b => norm(b.nome).includes(f))
+    .map(b => `<option value="${esc(b.perfil)}"${b.perfil === perfil ? ' selected' : ''}>${esc(b.nome.replace(/-/g, ' '))}${b.pre ? '   ' + t('✔ firmware pronto a compilar') : ''}</option>`).join('');
+}
+async function escolhePlaca() {
+  perfil = $('#placa').value; if (!perfil) return;
+  const b = await api('/api/board?perfil=' + encodeURIComponent(perfil));
+  pre = b.pre; hints = b.dicas || {}; sugereLcd(b.exp2);
+  $('#ligacao-info').textContent = b.ligacao === 'usb' ? t('Esta placa liga ao Pi por USB.') : b.ligacao === 'usb-serie' ? t('Esta placa liga ao Pi por USB, através de um conversor série (CH340) da própria placa.') : '';
+  $('#placa-info').innerHTML = b.header.length ? '<details><summary>' + t('Notas do Klipper sobre esta placa') + '</summary><pre>' + esc(b.header.join('\n')) + '</pre></details>' : '';
+  $('#compilar').hidden = !pre; $('#avancado').hidden = pre;
+  $('#fw-aviso').textContent = pre ? t('Esta placa já tem as opções de compilação preparadas.') : t('Ainda não tenho as opções desta placa. Usa as notas do passo anterior para as indicar à mão.');
+  if (hints.probe_pin && !$('#probe_pin').value) $('#probe_pin').value = hints.probe_pin;
+  if (hints.probe_control_pin && !$('#probe_control_pin').value) $('#probe_control_pin').value = hints.probe_control_pin;
+  $('#probe-dica').textContent = hints.nota || '';
+  guarda();
+}
+$('#filtro').oninput = desenhaPlacas; $('#placa').onchange = escolhePlaca;
+
+/* ---------- tarefas (calibrações, testes, ADXL) ---------- */
+async function esperaTarefa(logEl) {
+  let since = 0;
+  for (;;) {
+    await sleep(1000);
+    const j = await api('/api/tarefa?since=' + since); since = j.next;
+    if (logEl && j.lines.length) { logEl.hidden = false; logEl.textContent += j.lines.join('\n') + '\n'; logEl.scrollTop = logEl.scrollHeight; }
+    if (j.state !== 'running') return j;
+  }
+}
+async function acao(body, logEl) {
+  if (logEl) logEl.textContent = '';
+  await api('/api/acao', body);
+  return esperaTarefa(logEl);
+}
+const ultimoErro = (j, def) => esc(j.lines.filter(l => l).pop() || def);
+
+/* ---------- ADXL ---------- */
+async function adxlEstado() {
+  const s = await api('/api/status');
+  const f = (b, x) => `<span class="${b ? 'ok' : 'mut'}">${b ? '✔' : '○'} ${x}</span>`;
+  $('#adxl-estado').innerHTML = f(s.spi, t('SPI ativo')) + ' &nbsp; ' + f(s.mcu_linux, t('microcontrolador do Pi')) + ' &nbsp; ' + f(s.numpy, 'NumPy');
+}
+$('#adxl-prep').onclick = async () => {
+  $('#adxl-prep').disabled = true; $('#adxl-log').textContent = '';
+  try { await api('/api/adxl/preparar', {}); } catch (e) { msg($('#adxl-res'), esc(e.message), 'er'); $('#adxl-prep').disabled = false; return; }
+  const j = await esperaTarefa($('#adxl-log')); $('#adxl-prep').disabled = false; await adxlEstado();
+  if (j.state === 'ok' && j.result && j.result.adxl === 'reiniciar') {
+    $('#adxl-res').innerHTML = '<span class="ok">' + t('Feito.') + '</span> ' + t('Falta reiniciar o Pi para o SPI ficar ativo.') + ' <button id="rb">' + t('Reiniciar o Pi agora') + '</button>';
+    $('#rb').onclick = async () => { await api('/api/reiniciar-pi', {}); $('#adxl-res').innerHTML = '<span class="mut">' + t('A reiniciar… espera 1 a 2 minutos e recarrega esta página.') + '</span>'; };
+  } else if (j.state === 'ok') msg($('#adxl-res'), t('✔ Pronto. O ADXL está preparado.'), 'ok');
+  else msg($('#adxl-res'), '✖ ' + esc(j.lines.filter(l => /^ERR/.test(l)).pop() || t('Falhou. Vê o registo acima.')), 'er');
+};
+$('#adxl').addEventListener('change', () => { if ($('#adxl').checked) adxlEstado(); });
+
+/* ---------- firmware ---------- */
+function params() {
+  const p = {}; campos.forEach(k => p[k] = $('#' + k).value);
+  p.probe_type = ptype(); p.conexao = conexao(); p.adxl = $('#adxl').checked; p.lcd = ecra() === 'sim' ? $('#lcd').value : ''; return p;
+}
+async function compilar(body) {
+  const log = $('#log'); $('#fw-res').innerHTML = ''; log.hidden = false; log.textContent = '';
+  $('#compilar').disabled = $('#compilar-custom').disabled = true;
+  try { await api('/api/build', body); } catch (e) { log.textContent = e.message; $('#compilar').disabled = $('#compilar-custom').disabled = false; return; }
+  let since = 0;
+  for (;;) {
+    await sleep(1000);
+    const j = await api('/api/job?since=' + since); since = j.next;
+    if (j.lines.length) { log.textContent += j.lines.join('\n') + '\n'; log.scrollTop = log.scrollHeight; }
+    if (j.state !== 'running') {
+      $('#compilar').disabled = $('#compilar-custom').disabled = false;
+      if (j.state === 'ok') {
+        const r = j.result;
+        $('#fw-res').innerHTML = `<p class="ok">` + t('✔ Firmware pronto ({n} bytes).', {n: r.tamanho}) + `</p><a href="/dl/${encodeURIComponent(r.ficheiro)}"><button>` + t('Descarregar {f}', {f: esc(r.ficheiro)}) + `</button></a><ol>` + r.passos.map(p => '<li>' + esc(p) + '</li>').join('') + '</ol>';
+      } else $('#fw-res').innerHTML = '<p class="er">' + t('✖ A compilação falhou. Vê o registo acima.') + '</p>';
+      return;
+    }
+  }
+}
+$('#compilar').onclick = () => compilar(conexao() === 'uart' ? {perfil, uart: $('#uart_sel').value, baud: $('#baud').value} : {perfil});
+$('#compilar-custom').onclick = () => compilar({perfil, custom: {kconfig: $('#kconfig').value.split('\n'), flash: $('#flash').value}});
+async function carregaUarts() {
+  try { uarts = await api('/api/uarts'); } catch (e) { uarts = []; }
+  $('#uart_sel').innerHTML = uarts.map(u => `<option value="${esc(u.id)}">${esc(u.texto)}</option>`).join('');
+  if (uartGuardado) $('#uart_sel').value = uartGuardado;
+}
+$('#uart-add').onclick = () => {
+  const ta = $('#kconfig'), linhas = ta.value.split('\n').filter(x => x.trim() && !/^CONFIG_(STM32_USB_|STM32_SERIAL_|SERIAL_BAUD)/.test(x));
+  linhas.push($('#uart_sel').value + '=y'); if ($('#baud').value && $('#baud').value !== '250000') linhas.push('CONFIG_SERIAL_BAUD=' + $('#baud').value);
+  ta.value = linhas.join('\n'); msg($('#fw-res'), t('✔ UART escolhida adicionada às opções.'), 'ok');
+};
+async function uartEstado() {
+  const s = await api('/api/status');
+  $('#uart-estado').innerHTML = `<span class="${s.uart ? 'ok' : 'mut'}">${s.uart ? '✔' : '○'} ${t('UART do Pi ativa')}</span>`;
+}
+$('#uart-prep').onclick = async () => {
+  $('#uart-prep').disabled = true; $('#uart-log').textContent = '';
+  try { await api('/api/uart/preparar', {}); } catch (e) { msg($('#uart-res'), esc(e.message), 'er'); $('#uart-prep').disabled = false; return; }
+  const j = await esperaTarefa($('#uart-log')); $('#uart-prep').disabled = false; await uartEstado();
+  if (j.state === 'ok' && j.result && j.result.uart === 'reiniciar') {
+    $('#uart-res').innerHTML = '<span class="ok">' + t('Feito.') + '</span> ' + t('Falta reiniciar o Pi para a UART ficar ativa.') + ' <button id="rb2">' + t('Reiniciar o Pi agora') + '</button>';
+    $('#rb2').onclick = async () => { await api('/api/reiniciar-pi', {}); $('#uart-res').innerHTML = '<span class="mut">' + t('A reiniciar… espera 1 a 2 minutos e recarrega esta página.') + '</span>'; };
+  } else if (j.state === 'ok') msg($('#uart-res'), t('✔ Pronto. A UART do Pi está preparada.'), 'ok');
+  else msg($('#uart-res'), '✖ ' + esc(j.lines.filter(l => /^ERR/.test(l)).pop() || t('Falhou. Vê o registo acima.')), 'er');
+};
+$$('input[name=conexao]').forEach(r => r.addEventListener('change', () => { if (conexao() === 'uart') uartEstado().catch(() => {}); }));
+async function detetar() {
+  const s = await api('/api/status'), sel = $('#mcu_serial'), antes = sel.value;
+  sel.innerHTML = '<option value="">' + t('(escolher depois, fica marcado CONFIRMAR)') + '</option>' + s.serie.map(n => `<option value="/dev/serial/by-id/${esc(n)}">${esc(n)}</option>`).join('');
+  const k = s.serie.filter(n => /klipper/i.test(n));
+  if (antes) sel.value = antes; else if (k.length === 1) sel.value = '/dev/serial/by-id/' + k[0]; else if (s.serie.length === 1) sel.selectedIndex = 1;
+  guarda();
+}
+$('#detetar').onclick = detetar;
+
+/* ---------- configuração ---------- */
+$('#gerar').onclick = async () => {
+  try {
+    const r = await api('/api/generate', {perfil, params: params()});
+    $('#cfg').value = r.config; $('#cfg-box').hidden = false;
+    msg($('#cfg-msg'), t('Configuração criada. Carrega em "Guardar e ligar o Klipper".'), 'ok');
+  } catch (e) { msg($('#cfg-msg'), esc(e.message), 'er'); }
+};
+$('#guardar').onclick = async () => {
+  try {
+    const r = await api('/api/save', {config: $('#cfg').value, reiniciar: true});
+    msg($('#cfg-msg'), t('Guardado.') + (r.backup ? ' ' + t('(a versão anterior ficou em {n})', {n: esc(r.backup)}) : '') + ' ' + t('A ligar o Klipper…'), 'mut');
+    const ok = await esperaKlipper($('#cfg-msg'));
+    const s = await api('/api/status');
+    if (!ok && s.config_confirmar) $('#cfg-msg').innerHTML += '<div class="warn">' + t('Há {n} linha(s) marcadas CONFIRMAR no ficheiro (por exemplo a ligação da placa). Escolhe-a no passo do firmware e cria a configuração outra vez.', {n: s.config_confirmar}) + '</div>';
+  } catch (e) { msg($('#cfg-msg'), esc(e.message), 'er'); }
+};
+
+/* ---------- testes ---------- */
+const T = {
+  async testTemp() {
+    const x = await api('/api/temperaturas'), bom = v => typeof v === 'number' && v > 5 && v < 50;
+    $('#r-temp').innerHTML = t('Bico: {a} °C', {a: '<b>' + (x.hotend ?? '?') + '</b>'}) + ' &nbsp; ' + t('Cama: {a} °C', {a: '<b>' + (x.cama ?? '?') + '</b>'}) + '<br>' +
+      (bom(x.hotend) && bom(x.cama) ? '<span class="ok">' + t('✔ Parecem normais.') + '</span>' : '<span class="er">' + t('✖ Valores estranhos. Se mostram 0, valores negativos ou muito altos, o termístor está mal ligado ou o tipo está errado (passo "Impressora", opções avançadas). NÃO aqueças até corrigires.') + '</span>');
+  },
+  async testEndA() {
+    const j = await acao({acao: 'endstops'}), e = (j.result || {}).endstops || {};
+    if (j.state !== 'ok') { msg($('#r-endA'), '✖ ' + ultimoErro(j, t('Falhou')), 'er'); return; }
+    const tr = Object.entries(e).filter(([a, v]) => v === 'TRIGGERED' && (a !== 'z' || !ptype()));
+    $('#r-endA').innerHTML = Object.entries(e).map(([a, v]) => `${a.toUpperCase()}: <b>${v === 'open' ? t('livre') : t('premido')}</b>`).join(' &nbsp; ') + '<br>' +
+      (tr.length ? tr.map(([a]) => '<span class="er">' + t('✖ O fim de curso {a} aparece premido sem ninguém tocar: está invertido.', {a: a.toUpperCase()}) + `</span> <button class="sec fix" data-alvo="${a}">` + t('Corrigir {a}', {a: a.toUpperCase()}) + '</button>').join('<br>') : '<span class="ok">' + t('✔ Todos livres, como deve ser.') + '</span>');
+    ligaFix($('#r-endA'), 'testEndA');
+  },
+  async testEndB(a) {
+    const j = await acao({acao: 'endstops'}), e = (j.result || {}).endstops || {};
+    $('#r-endB').innerHTML = e[a] === 'TRIGGERED' ? '<span class="ok">' + t('✔ O fim de curso {a} funciona.', {a: a.toUpperCase()}) + '</span>' : '<span class="er">' + t('✖ O {a} não reagiu. Confirma o cabo e se estás a carregar no sítio certo. Se o teste A estava bem, o cabo pode estar solto.', {a: a.toUpperCase()}) + '</span>';
+  },
+  async blDown() { await acao({acao: 'bltouch_down'}); },
+  async blUp() { await acao({acao: 'bltouch_up'}); },
+  async testProbeA() {
+    const j = await acao({acao: 'probe'}), p = (j.result || {}).probe;
+    if (j.state !== 'ok') { msg($('#r-probeA'), '✖ ' + ultimoErro(j, t('Falhou')), 'er'); return; }
+    $('#r-probeA').innerHTML = p === 'open' ? '<span class="ok">' + t('✔ Livre, como deve ser.') + '</span>' : '<span class="er">' + t('✖ Aparece premida sem nada perto: a polaridade está invertida (ou o pino está errado).') + '</span> <button class="sec fix" data-alvo="probe">' + t('Corrigir automaticamente') + '</button>';
+    ligaFix($('#r-probeA'), 'testProbeA');
+  },
+  async testProbeB() {
+    const j = await acao({acao: 'probe'}), p = (j.result || {}).probe;
+    $('#r-probeB').innerHTML = p === 'TRIGGERED' ? '<span class="ok">' + t('✔ A sonda reage. Está tudo certo.') + '</span>' : '<span class="er">' + t('✖ A sonda não reagiu. Se o teste A estava bem, o pino do sinal pode estar errado ou o cabo mal ligado. Confirma o pino no passo "Sensores".') + '</span>';
+  },
+  async ecraMsg() {
+    const j = await acao({acao: 'ecra_msg'}); ecraEstado();
+    $('#r-ecra').innerHTML = j.state === 'ok' ? '<span class="ok">' + t('Enviado.') + '</span> ' + t('Olha para o ecrã: deve aparecer <b>Klipper Facil OK</b> na linha de estado do ecrã principal. Se não aparecer, faz o teste do apito.') : '<span class="er">✖ ' + ultimoErro(j, t('Falhou')) + '</span> ' + t('O Klipper tem de estar pronto e a configuração tem de incluir o ecrã.');
+  },
+  async ecraApito() {
+    const j = await acao({acao: 'ecra_apito'});
+    $('#r-ecra').innerHTML = j.state === 'ok' ? '<span class="ok">' + t('Enviado.') + '</span> ' + t('Ouviste um apito?') + '<br>' + t('<b>Sim, mas o ecrã está preto:</b> a ligação eléctrica à placa funciona; confirma que o ecrã está em modo Marlin, reinicia o Klipper e tenta outro tipo de ecrã no passo do Ecrã.') + '<br>' + t('<b>Não:</b> o cabo não está bem ligado à EXP1 (ou na orientação certa), ou a configuração não foi guardada com o ecrã.') : '<span class="er">✖ ' + ultimoErro(j, t('Falhou')) + '</span> ' + t('Se diz que não conhece o "beeper", cria outra vez a configuração com o ecrã escolhido.');
+  },
+  async testAdxl() {
+    const j = await acao({acao: 'adxl'}), a = (j.result || {}).adxl;
+    if (a) {
+      const z = Math.abs(a[2]);
+      $('#r-adxl').innerHTML = t('Leitura: {v}', {v: a.map(v => v.toFixed(0)).join(', ')}) + '<br>' + (z > 8500 && z < 11000 ? '<span class="ok">' + t('✔ O ADXL está ligado e a medir a gravidade.') + '</span>' : '<span class="er">' + t('✖ Leitura invulgar. Confirma a ligação (3,3 V!) e que o SPI está ativo.') + '</span>');
+    } else msg($('#r-adxl'), '✖ ' + t('Sem leitura.') + ' ' + esc(j.lines.pop() || '') + ' ' + t('Confirma a ligação e se o Pi foi preparado no passo "Sensores".'), 'er');
+  },
+};
+async function ecraEstado() {
+  const s = await api('/api/status'), f = (b, x) => `<div class="${b ? 'ok' : 'er'}">${b ? '✔' : '✖'} ${x}</div>`;
+  $('#ecra-estado').innerHTML = f(s.klippy === 'ready', s.klippy === 'ready' ? t('Klipper pronto') : t('Klipper não está pronto (o ecrã só funciona com o Klipper pronto)'))
+    + f(s.ecra_config, s.ecra_config ? t('O ecrã está na configuração guardada') : t('A configuração guardada não tem o ecrã: volta ao passo do Ecrã e cria a configuração outra vez'));
+}
+$('#ecra-reiniciar').onclick = () => tentar($('#ecra-reiniciar'), async () => { await api('/api/reiniciar-klipper', {}); await esperaKlipper($('#r-ecra')); ecraEstado(); });
+function ligaFix(box, repete) {
+  box.querySelectorAll('.fix').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try { await api('/api/inverter', {alvo: b.dataset.alvo}); await esperaKlipper(box.appendChild(document.createElement('div'))); await T[repete](); }
+    catch (e) { box.innerHTML += `<div class="er">${esc(e.message)}</div>`; }
+  });
+}
+function desenhaTestes() {
+  const ax = ['x', 'y'].concat(ptype() ? [] : ['z']);
+  $('#end-axes').innerHTML = ax.map(a => `<button class="sec t-axis" data-a="${a}">` + t('Testar {a} (a carregar)', {a: a.toUpperCase()}) + '</button>').join('');
+  $$('.t-axis').forEach(b => b.onclick = () => tentar(b, () => T.testEndB(b.dataset.a)));
+  const dirs = [['e', t('o filamento avançou, isto é, entrou no bico (não recuou)')], ['x', t('o carro do eixo X se afastou do fim de curso')], ['y', t('o eixo Y se afastou do fim de curso (a cama ou o carro, conforme a máquina)')], ['z', t('o bico se afastou da cama (subiu)')]];
+  $('#dir-box').innerHTML = dirs.map(([a, x]) => `<div style="margin:10px 0"><b>` + t('Eixo {a}', {a: a.toUpperCase()}) + `</b> <button class="sec t-dir" data-a="${a}">` + t('Mover {a}', {a: a.toUpperCase()}) + `</button>
+    <span class="dq" id="dq-${a}" hidden><br>` + t('O movimento fez {x}?', {x}) + ` <button class="sec dsim" data-a="${a}">` + t('Sim') + `</button><button class="sec dnao" data-a="${a}">` + t('Não') + `</button></span><span class="res" id="dr-${a}"></span></div>`).join('');
+  $$('.t-dir').forEach(b => b.onclick = () => tentar(b, async () => {
+    const a = b.dataset.a, j = await acao(a === 'e' ? {acao: 'extrusor_dir', temp: +$('#dir_e_t').value} : {acao: 'mover_' + a});
+    if (j.state === 'ok') $('#dq-' + a).hidden = false; else msg($('#dr-' + a), '✖ ' + ultimoErro(j, t('Falhou')), 'er');
+  }));
+  $$('.dsim').forEach(b => b.onclick = () => { msg($('#dr-' + b.dataset.a), ' ' + t('✔ Direção certa.'), 'ok'); $('#dq-' + b.dataset.a).hidden = true; });
+  $$('.dnao').forEach(b => b.onclick = () => tentar(b, async () => {
+    const a = b.dataset.a; await api('/api/inverter', {alvo: 'dir_' + a});
+    $('#dq-' + a).hidden = true; await esperaKlipper($('#dr-' + a)); $('#dr-' + a).innerHTML += ' ' + t('Direção invertida: carrega em "Mover" outra vez para confirmar.');
+  }));
+}
+async function tentar(btn, fn) {
+  btn.disabled = true;
+  try { await fn(); } catch (e) { alert(e.message); }
+  btn.disabled = false;
+}
+$$('.t-run').forEach(b => b.onclick = () => tentar(b, () => T[b.dataset.fn]()));
+
+/* ---------- calibração ---------- */
+function oferecerGuardar(res, txt) {
+  res.innerHTML = `<span class="ok">✔ ${txt}</span> <button class="sec sv">` + t('Guardar este resultado') + '</button>';
+  res.querySelector('.sv').onclick = async ev => {
+    ev.target.disabled = true; await acao({acao: 'save'});
+    const ok = await esperaKlipper(res); if (ok) res.insertAdjacentHTML('afterbegin', '<span class="ok">' + t('✔ Guardado.') + ' </span>');
+  };
+}
+$$('.c-run').forEach(b => b.onclick = () => tentar(b, async () => {
+  const res = $('#r-' + b.dataset.acao), body = {acao: b.dataset.acao};
+  if (b.dataset.temp) body.temp = +$('#' + b.dataset.temp).value;
+  if (b.dataset.acao === 'pa_preparar') body.tipo = $('#pa_tipo').value;
+  const st = await api('/api/status');
+  if (st.klippy !== 'ready') { alert(t('O Klipper não está pronto. Volta ao passo da Configuração.')); return; }
+  msg(res, t('A correr… (pode demorar; não feches a página)'), 'mut');
+  const j = await acao(body);
+  if (j.state !== 'ok') { msg(res, '✖ ' + ultimoErro(j, t('Falhou')) + '<br><span class="mut">' + t('Se foi por o Klipper não estar pronto, volta ao passo da Configuração.') + '</span>', 'er'); return; }
+  const r = j.result || {}; let txt = t('Medição concluída.');
+  if (r.pid) txt = t('PID calculado: Kp {a}, Ki {b}, Kd {c}.', {a: r.pid[0], b: r.pid[1], c: r.pid[2]});
+  else if (r.shaper && r.shaper.length) txt = t('Recomendado:') + ' ' + r.shaper.map(s => t('eixo {a}: {b} a {c} Hz', {a: s[0].toUpperCase(), b: s[1], c: s[2]})).join('; ') + '.';
+  else if (b.dataset.acao === 'pa_preparar') { msg(res, t('✔ Preparado. Agora imprime a torre no Mainsail (não reinicies o Klipper antes de acabar) e mede a altura.'), 'ok'); return; }
+  else if (b.dataset.acao === 'extrusor') { msg(res, t('✔ Extrusão feita. Mede agora a distância da entrada do extrusor até à marca e escreve-a abaixo.'), 'ok'); return; }
+  if (b.dataset.save === '1') oferecerGuardar(res, txt); else msg(res, '✔ ' + txt, 'ok');
+}));
+$('#shaper-save').onclick = () => tentar($('#shaper-save'), async () => {
+  const r = $('#r-shaper-save');
+  const st = await api('/api/status');
+  if (st.klippy !== 'ready') { alert(t('O Klipper não está pronto. Volta ao passo da Configuração.')); return; }
+  await acao({acao: 'save'}); const ok = await esperaKlipper(r); if (ok) r.insertAdjacentHTML('afterbegin', '<span class="ok">' + t('✔ Guardado.') + ' </span>');
+});
+$('#z-start').onclick = () => tentar($('#z-start'), async () => {
+  const r = $('#r-zoffset'); msg(r, t('A ir para o centro da cama…'), 'mut');
+  const j = await acao({acao: 'zoffset'});
+  if (j.state !== 'ok') { msg(r, '✖ ' + ultimoErro(j, t('Falhou')), 'er'); return; }
+  $('#z-ctl').hidden = false; msg(r, t('Põe um papel sob o bico e usa Descer/Subir até o papel ficar levemente preso. Usa passos pequenos perto do fim.'), 'mut');
+});
+$('#z-down').onclick = () => tentar($('#z-down'), () => acao({acao: 'z_down', step: $('#z-step').value}));
+$('#z-up').onclick = () => tentar($('#z-up'), () => acao({acao: 'z_up', step: $('#z-step').value}));
+$('#z-cancel').onclick = () => tentar($('#z-cancel'), async () => { await acao({acao: 'z_abort'}); $('#z-ctl').hidden = true; msg($('#r-zoffset'), t('Cancelado.'), 'mut'); });
+$('#z-ok').onclick = () => tentar($('#z-ok'), async () => { await acao({acao: 'z_accept'}); $('#z-ctl').hidden = true; oferecerGuardar($('#r-zoffset'), t('Altura aceite.')); });
+$('#ext-aplicar').onclick = () => tentar($('#ext-aplicar'), async () => {
+  const r = $('#r-ext-aplicar');
+  try { const x = await api('/api/rotation', {medido: $('#ext_medido').value}); msg(r, t('✔ O extrusor tinha dado {a} mm em vez de 100. Valor ajustado de {b} para {c}. Podes repetir o teste para confirmar.', {a: x.extrudiu_mm, b: x.antigo, c: x.novo}), 'ok'); await esperaKlipper(r.appendChild(document.createElement('div'))); }
+  catch (e) { msg(r, '✖ ' + esc(e.message), 'er'); }
+});
+$('#pa-aplicar').onclick = () => tentar($('#pa-aplicar'), async () => {
+  const r = $('#r-pa-aplicar');
+  try { const x = await api('/api/pa', {altura: $('#pa_altura').value, tipo: $('#pa_tipo').value}); msg(r, t('✔ Avanço de pressão definido para {v}.', {v: x.valor}), 'ok'); await esperaKlipper(r.appendChild(document.createElement('div'))); }
+  catch (e) { msg(r, '✖ ' + esc(e.message), 'er'); }
+});
+
+/* ---------- arranque ---------- */
+async function verificaVersao() {
+  try { const v = await api('/api/versao'); if (v.versao !== VERSAO_PAGINA) throw new Error('versão'); }
+  catch (e) { $('#aviso-versao').hidden = false; }
+}
+$('#lnk').href = `http://${location.hostname}/`;
+(async () => {
+  traduzEstatico(); ligaIdioma();
+  verificaVersao(); carrega(); atualizaVisibilidade();
+  await carregaLcds(); await carregaUarts();
+  try { boards = await api('/api/boards'); desenhaPlacas(); } catch (e) {}
+  if (perfil) { $('#placa').value = perfil; try { await escolhePlaca(); } catch (e) {} }
+  await detetar().catch(() => {}); if ($('#adxl').checked) adxlEstado().catch(() => {});
+  mostra(cur); setInterval(() => { if (!document.hidden) estado().catch(() => {}); }, 8000);
+})();
+</script>
+</body>
+</html>

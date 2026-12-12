@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Acrescenta ou remove o botão "Klipper Fácil" no menu lateral do Mainsail (ficheiro .theme/navi.json).
+Add or remove the "Klipper Fácil" button in Mainsail's side menu (.theme/navi.json file).
+
+Uso / Usage:
+  kf-navi install <url> [pasta_config]      (por omissão ~/printer_data/config)
+  kf-navi remove [pasta_config]
+Mantém as outras entradas que já existam. Idioma das mensagens: KF_LANG=pt|en.
+"""
+import json
+import os
+import shutil
+import sys
+import time
+from pathlib import Path
+
+TITLE = "Klipper Fácil"
+POSITION = 95  # o Machine está na posição 90 (ver documentação do Mainsail): 95 fica logo abaixo
+ICON = "M19.76 10.06 L22.48 10.43 L22.48 13.57 L19.76 13.94 L18.86 16.12 L20.52 18.31 L18.31 20.52 L16.12 18.86 L13.94 19.76 L13.57 22.48 L10.43 22.48 L10.06 19.76 L7.88 18.86 L5.69 20.52 L3.48 18.31 L5.14 16.12 L4.24 13.94 L1.52 13.57 L1.52 10.43 L4.24 10.06 L5.14 7.88 L3.48 5.69 L5.69 3.48 L7.88 5.14 L10.06 4.24 L10.43 1.52 L13.57 1.52 L13.94 4.24 L16.12 5.14 L18.31 3.48 L20.52 5.69 L18.86 7.88 Z M15.6 12 A3.6 3.6 0 1 0 8.4 12 A3.6 3.6 0 1 0 15.6 12 Z"
+EN = os.environ.get("KF_LANG", "pt") == "en"
+
+
+def say(pt, en):
+    print(en if EN else pt)
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] not in ("install", "remove"):
+        sys.exit(__doc__)
+    acao = sys.argv[1]
+    args = sys.argv[2:]
+    url = args.pop(0) if acao == "install" and args else None
+    if acao == "install" and not url:
+        sys.exit(__doc__)
+    cfg = Path(args[0]) if args else Path(os.environ.get("KF_CONFIG_DIR", Path.home() / "printer_data" / "config"))
+    if not cfg.is_dir():
+        say(f"Pasta de configuração não encontrada ({cfg}): o botão do Mainsail não foi adicionado.",
+            f"Configuration folder not found ({cfg}): the Mainsail button was not added.")
+        sys.exit(2)
+    theme = cfg / ".theme"
+    ficheiro = theme / "navi.json"
+    entradas = []
+    if ficheiro.exists():
+        try:
+            lido = json.loads(ficheiro.read_text(encoding="utf-8"))
+            if not isinstance(lido, list):
+                raise ValueError("não é uma lista")
+            entradas = lido
+        except Exception:
+            copia = ficheiro.with_name(f"navi.json.bak-{time.strftime('%Y%m%d-%H%M%S')}")
+            shutil.copy(ficheiro, copia)
+            say(f"O navi.json existente não era válido; ficou guardado em {copia.name}.",
+                f"The existing navi.json was not valid; it was kept as {copia.name}.")
+    resto = [e for e in entradas if not (isinstance(e, dict) and e.get("title") == TITLE)]
+    if acao == "install":
+        resto.append({"title": TITLE, "href": url, "target": "_blank", "position": POSITION, "icon": ICON})
+    if acao == "remove" and not ficheiro.exists():
+        say("Nada para remover.", "Nothing to remove.")
+        return
+    theme.mkdir(exist_ok=True)
+    ficheiro.write_text(json.dumps(resto, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if acao == "install":
+        say(f"Botão \"{TITLE}\" adicionado ao menu do Mainsail (abaixo de Machine) → {url}",
+            f"\"{TITLE}\" button added to the Mainsail menu (below Machine) → {url}")
+    else:
+        say(f"Botão \"{TITLE}\" removido do menu do Mainsail.", f"\"{TITLE}\" button removed from the Mainsail menu.")
+
+
+if __name__ == "__main__":
+    main()

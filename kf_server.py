@@ -31,10 +31,11 @@ MOONRAKER = os.environ.get("KF_MOONRAKER", "http://127.0.0.1:7125")
 KLIPPY_ENV = Path(os.environ.get("KF_KLIPPY_ENV", HOME / "klippy-env"))
 SUDO = os.environ.get("KF_SUDO", "sudo -n").split()
 ADXL_HELPER = os.environ.get("KF_ADXL_HELPER", "/usr/local/sbin/kf-adxl-setup")
+UART_HELPER = os.environ.get("KF_UART_HELPER", "/usr/local/sbin/kf-uart-setup")
 HOST = os.environ.get("KF_HOST", "0.0.0.0")
 PORT = int(os.environ.get("KF_PORT", "8099"))
 
-VERSAO = "2026-12-10-a"  # a página compara com isto para avisar se o servidor no Pi está desatualizado
+VERSAO = "2026-12-11-a"  # a página compara com isto para avisar se o servidor no Pi está desatualizado
 LCD_RESERVA = (json.loads((AQUI / "firmware" / "lcds.json").read_text(encoding="utf-8"))
                if (AQUI / "firmware" / "lcds.json").exists() else [])
 MANIFEST = json.loads((AQUI / "firmware" / "boards.json").read_text(encoding="utf-8"))["boards"]
@@ -72,7 +73,7 @@ PASSOS = {
 
 DEFAULTS = dict(max_x="220", max_y="220", max_z="250", voltage="12", z_motors="1",
                 rotation_distance="", therm_hotend="", therm_bed="", probe_pin="",
-                probe_x="0", probe_y="0", mcu_serial="", probe_type="", probe_control_pin="")
+                probe_x="0", probe_y="0", mcu_serial="", probe_type="", probe_control_pin="", conexao="usb", baud="")
 
 _ctx = threading.local()
 
@@ -142,7 +143,7 @@ def status():
         "make": shutil.which("make") is not None,
         "serie": by_id, "usb": usb, "placas_n": len(board_files()),
         "klippy": estado, "klippy_msg": msg,
-        "spi": Path("/dev/spidev0.0").exists(),
+        "spi": Path("/dev/spidev0.0").exists(), "uart": Path("/dev/ttyAMA0").exists(),
         "mcu_linux": sh(["systemctl", "is-active", "klipper-mcu"]) == "active",
         "numpy": numpy_ok(),
     }
@@ -293,7 +294,16 @@ def build_job(entry):
         JOB["state"] = "erro"
 
 
-def start_build(perfil, custom):
+def uart_options():
+    """UART do firmware STM32, lidas do Kconfig do Klipper instalado (com os pinos que o Klipper indica)."""
+    f = KLIPPER / "src" / "stm32" / "Kconfig"
+    if not f.exists():
+        return []
+    return [{"id": "CONFIG_" + m.group(1), "texto": m.group(2)}
+            for m in re.finditer(r'config (STM32_SERIAL_\w+)\n\s+bool "Serial \(on ([^)]+)\)"', f.read_text(encoding="utf-8"))]
+
+
+def start_build(perfil, custom, uart=None, baud=None):
     if custom:
         kc = [l.strip() for l in custom.get("kconfig", []) if l.strip()]
         if not kc or any(not re.match(r"^CONFIG_[A-Z0-9_]+=[\w\"!.\-/ ]*$", l) for l in kc):
@@ -306,6 +316,17 @@ def start_build(perfil, custom):
         entry = entry_for(perfil)
         if not entry:
             raise ValueError(T("Esta placa ainda não tem opções de compilação guardadas.", "This board has no saved build options yet."))
+        if uart:
+            if uart not in {u["id"] for u in uart_options()}:
+                raise ValueError(T("Opção de UART desconhecida.", "Unknown UART option."))
+            if not entry["chip"].startswith("STM32"):
+                raise ValueError(T("A escolha da UART só está disponível para placas STM32.", "Choosing the UART is only available for STM32 boards."))
+            kc = [l for l in entry["kconfig"] if not l.startswith(("CONFIG_STM32_USB_", "CONFIG_STM32_SERIAL_"))] + [uart + "=y"]
+            if baud and str(baud).strip() not in ("", "250000"):
+                if not re.fullmatch(r"\d{4,7}", str(baud).strip()) or not 9600 <= int(baud) <= 4000000:
+                    raise ValueError(T("Velocidade (baud) inválida.", "Invalid baud rate."))
+                kc.append(f"CONFIG_SERIAL_BAUD={int(baud)}")
+            entry = dict(entry, id=entry["id"] + "-uart", nome=entry["nome"] + " (UART)", kconfig=kc)
     with JOB_LOCK:
         if JOB["state"] == "running":
             raise ValueError(T("Já está uma compilação a decorrer.", "A build is already running."))
@@ -643,9 +664,9 @@ def aplicar_rotation_distance(medido):
 
 
 # ------------------------------------------------------------------ ADXL e sistema
-def adxl_job():
-    task_log(T("A preparar o Pi para o acelerómetro (pode demorar bastante)...", "Preparing the Pi for the accelerometer (this can take a long time)..."))
-    p = subprocess.Popen(SUDO + [ADXL_HELPER, lang()], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+def helper_job(helper, intro, chave):
+    task_log(intro)
+    p = subprocess.Popen(SUDO + [helper, lang()], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     resultado = None
     for line in p.stdout:
         task_log(line)
@@ -657,7 +678,15 @@ def adxl_job():
                              "The helper is not installed or sudo asks for a password. Run the installer (bash install.sh) on the Pi again."))
     if resultado == "erro":
         raise RuntimeError(T("A preparação falhou. Vê o registo acima.", "The preparation failed. See the log above."))
-    TASK["result"] = {"adxl": resultado}
+    TASK["result"] = {chave: resultado}
+
+
+def adxl_job():
+    helper_job(ADXL_HELPER, T("A preparar o Pi para o acelerómetro (pode demorar bastante)...", "Preparing the Pi for the accelerometer (this can take a long time)..."), "adxl")
+
+
+def uart_job():
+    helper_job(UART_HELPER, T("A preparar a UART do Pi...", "Preparing the Pi's UART..."), "uart")
 
 
 def reboot_pi():
@@ -700,6 +729,7 @@ class Handler(BaseHTTPRequestHandler):
                 _, header = kf_core.parse_cfg(find_board(perfil))
                 self.send_json({"header": header, "pre": entry_for(perfil) is not None,
                                 "dicas": dicas_da(perfil),
+                                "ligacao": (entry_for(perfil) or {}).get("ligacao"), "uart_ok": (entry_for(perfil) or {}).get("chip", "").startswith("STM32"),
                                 "exp2": bool(re.search(r"\bEXP2_\d+\s*=", find_board(perfil)))})
             elif u.path == "/api/job":
                 since = int(q.get("since", ["0"])[0])
@@ -707,6 +737,8 @@ class Handler(BaseHTTPRequestHandler):
                                 "next": len(JOB["lines"]), "result": JOB["result"]})
             elif u.path == "/api/versao":
                 self.send_json({"versao": VERSAO})
+            elif u.path == "/api/uarts":
+                self.send_json(uart_options())
             elif u.path == "/api/lcds":
                 self.send_json([{k: b[k] for k in ("id", "titulo", "nota")} for b in lcd_blocks()])
             elif u.path == "/api/tarefa":
@@ -745,7 +777,7 @@ class Handler(BaseHTTPRequestHandler):
                 ok, msg = restart_klipper() if body.get("reiniciar") else (None, "")
                 self.send_json({"guardado": path, "backup": backup, "reiniciou": ok, "msg": msg})
             elif self.path == "/api/build":
-                start_build(body.get("perfil", ""), body.get("custom"))
+                start_build(body.get("perfil", ""), body.get("custom"), body.get("uart"), body.get("baud"))
                 self.send_json({"ok": True})
             elif self.path == "/api/acao":
                 start_action(body)
@@ -763,6 +795,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(invert_pin(body.get("alvo", "")))
             elif self.path == "/api/adxl/preparar":
                 start_task("adxl_preparar", adxl_job)
+                self.send_json({"ok": True})
+            elif self.path == "/api/uart/preparar":
+                start_task("uart_preparar", uart_job)
                 self.send_json({"ok": True})
             elif self.path == "/api/reiniciar-pi":
                 reboot_pi()

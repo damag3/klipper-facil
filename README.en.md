@@ -1,84 +1,119 @@
-# Klipper Fácil (Pi) — English
+# Klipper Fácil
 
-*Versão em português: [README.md](README.md)*
+*[Versão em português](README.md)*
 
-A step-by-step web assistant that runs **on the Raspberry Pi**, next to Mainsail. Built for people who have
-never configured Klipper: one question at a time, plain language, and a **STOP** button always visible.
-The page, the messages and the generated `printer.cfg` are available in **Portuguese and English**:
-use the language selector at the top right (it follows your browser language the first time).
+A step-by-step web assistant, **in Portuguese or English**, that runs on the Raspberry Pi and takes someone who has never used
+Klipper from an unconfigured board to their first print: it picks the board, builds the firmware, creates `printer.cfg`,
+runs safety tests and guides the calibrations. Made for people who do not want to edit files or use the command line.
 
-## What it does (in order)
-1. **Check** the Pi (Klipper, compiler, connection).
-2. **Board**: pick it from the 84 boards in Klipper's official catalogue, with search.
-3. **Printer**: bed size, height, supply voltage, Z motors.
-4. **Sensors**: probe (simple or BLTouch) and **ADXL345** (SPI, NumPy, Linux microcontroller and service, with one button).
-5. **Screen** (optional): explains the *No printer attached!* message of BigTreeTech touchscreens and lets you choose a
-   12864 / TFT-in-Marlin-mode screen type, read from Klipper's official `sample-lcd.cfg`.
-6. **Firmware**: builds on the Pi itself, with the Klipper version installed there, and gives you the file with the right
-   name for the SD card. Detects the board when you plug it in by USB.
-7. **Configuration**: generates `printer.cfg`, saves it (keeping a backup) and starts Klipper.
-8. **Safety tests**: temperatures, endstops, probe, motor direction (X, Y, Z **and extruder E**), ADXL and screen.
-   If an endstop, the probe or a motor is inverted, it **fixes it itself** in `printer.cfg`.
-9. **Calibration**: nozzle and bed PID, nozzle height, bed levelling, extruder (amount of plastic), pressure advance
-   and vibrations (input shaper), saving each result.
+![Safety tests](docs/screens/en-tests.png)
+
+*The screenshots were taken with a simulated Klipper, just to show the page.*
+
+## What you need
+- A **Raspberry Pi** running **MainsailOS** (it already includes Klipper, Moonraker and Mainsail) with internet access.
+- A printer board supported by Klipper (the catalogue has 84).
+- A PC on the same network. On **Windows 10/11** a double-click is enough; on other systems you use SSH.
 
 ## Install
-1. In Raspberry Pi Imager: *Choose OS > Other specific-purpose OS > 3D printing > Mainsail OS*
-   (set Wi-Fi and the user there). This already includes Klipper, Moonraker and Mainsail.
-2. **Windows:** unzip this folder and double-click `instalar-windows.bat` (it asks for the language, the Pi name, the user
-   and the password). **Mac/Linux/Pi:** run `bash install.sh` inside the folder, on the Pi (`KF_LANG=en` for English messages).
-3. Open `http://<pi-name>.local:8099` in your browser.
+1. In Raspberry Pi Imager: *Choose OS → Other specific-purpose OS → 3D printing → Mainsail OS*. Set the Wi-Fi and the user there.
+2. **Windows:** download `Instalar-Klipper-Facil.bat` from the [latest release](https://github.com/damag3/klipper-facil/releases/latest)
+   and double-click it. Answer the questions (language, Pi name, user, password). You do not need to download anything else.
+   **Other systems / no internet on the Pi:** download `klipper-facil-pi.zip`, copy the folder to the Pi and run `bash install.sh`.
+3. Open `http://<pi-name>.local:8099`, or use the **Klipper Fácil** button that appears in Mainsail's menu, below *Machine*.
 
-## Button in the Mainsail menu
-The installer adds a **Klipper Fácil** button to Mainsail's side menu, right below *Machine*, which opens this page
-(in a new tab). It uses Mainsail's `.theme/navi.json` file, keeps any entries you already have, and you can reorder it in
-*Mainsail Settings → Navigation*.
-- The address used is `http://<pi-name>.local:8099`. If your device cannot resolve `.local` names, install with
-  `KF_PUBLIC_URL=http://<Pi-IP>:8099 bash install.sh`.
-- To remove the button: `python3 helpers/kf-navi remove`.
-- Only Mainsail supports this kind of custom button (Fluidd does not).
+## What it does, in order
+| Step | What happens |
+|---|---|
+| 1. Check | Confirms Klipper, the compiler and the connection. |
+| 2. Board | You pick the board from Klipper's official catalogue (search). |
+| 3. Printer | Bed size, supply voltage, Z motors. |
+| 4. Sensors | Probe (simple or BLTouch) and ADXL345 accelerometer, with a wiring table and one-button Pi preparation. |
+| 5. Screen | Explains the *No printer attached!* message and lets you choose the screen type. |
+| 6. Firmware | You choose whether the board connects to the Pi by **USB** or by **UART** (GPIO pins). Builds on the Pi itself, with the Klipper version installed there, and gives you the file with the right name for the SD card. |
+| 7. Configuration | Generates `printer.cfg`, saves it (keeping a backup) and starts Klipper. |
+| 8. Tests | Temperatures, endstops, probe, motor direction (X, Y, Z and extruder E), screen and ADXL. If something is inverted, it **fixes it itself**. |
+| 9. Calibration | Nozzle and bed PID, nozzle height, levelling, extruder, pressure advance and vibrations (X and Y separately). |
+| 10. Done | Shortcut to Mainsail. |
 
-## Distributing through GitHub (no command line)
-Users only download **one small file**, `Instalar-Klipper-Facil.bat`; the Pi itself downloads the rest from GitHub.
-1. On github.com: *New repository* → name `klipper-facil` → **Public** → *Create repository*.
-2. Unzip the package on your PC. On the repository page click *uploading an existing file*, drag the **contents** of the
-   folder (not the zip) and click *Commit changes*.
-3. `Instalar-Klipper-Facil.bat` is already set to `damag3/klipper-facil`. If you use another user or repository name, open it in
-   Notepad and change the `set "REPO=..."` line (once). Save.
-4. *Releases* → *Create a new release* → tag `v1.0` → drag `klipper-facil-pi.zip` **and** the edited
-   `Instalar-Klipper-Facil.bat` into the assets box → *Publish release*. The zip must be named exactly `klipper-facil-pi.zip`.
-5. Link for users to download the installer:
-   `https://github.com/USER/klipper-facil/releases/latest/download/Instalar-Klipper-Facil.bat`
-- The repository must be **public**, so the Pi can download without logging in.
-- To update: publish a new release with the new zip and run the `.bat` again.
-- License: on GitHub, *Add file → Create new file*, name it `LICENSE`, and pick a template (*Choose a license template*).
-  Without a license, others can see the code but cannot legally reuse it.
-- I chose a `.bat` over an `.exe`: an unsigned `.exe` is usually blocked by Windows (SmartScreen) and antivirus,
-  while a `.bat` is plain text anyone can read before running it.
+The red **STOP** button is always visible. Your answers are saved: you can close the page and carry on later.
 
-## Updating
-Copy the new folder to the Pi and run the installer again: it restarts the service so the Pi runs the new code.
-If the page and the server are different versions, a warning appears at the top. Without the installer:
-`sudo systemctl restart klipper-facil`.
+![Sensors](docs/screens/en-sensors.png)
+
+## FAQ
+**The printer screen says *No printer attached!*.** Normal: BigTreeTech touchscreens in touch mode only speak Marlin. The **Screen** step
+explains how to put it in Marlin mode and choose the type. If it stays black, use the screen test (message and beep) in the Tests step.
+
+**The screen list is empty, or a "program out of date" warning appears.** The server on the Pi is an older version than the page.
+Run the installer again (it restarts the service) or, on the Pi, `sudo systemctl restart klipper-facil`.
+
+**After saving, Klipper does not become ready.** Check the board's USB cable, pick the connection in the **Firmware** step
+(*Detect the board*) and create the configuration again. Lines marked `CONFIRM` must be checked.
+
+**Can I connect the board to the Pi by UART (GPIO pins) instead of USB?** Yes: in the **Firmware** step choose *By UART*. The assistant shows the wiring (TX and RX crossed, GND; the UART is 3.3 V), lets you pick the firmware's UART from a list read from Klipper (STM32 boards only), prepares the Pi (UART enabled and serial console disabled, with a reboot) and writes `serial: /dev/ttyAMA0` and `baud` into `printer.cfg`. You need to know which UART your board wires to the connector you use (see the board's schematic). CAN is not supported. It builds and generates the configuration, but it was **not tested with hardware**.
+
+**My board has no ready firmware.** Paste the build options by hand in the Firmware step (Klipper's notes for the board appear in the
+board step). To add it to the list, see `firmware/README.md`.
+
+**The button does not appear in Mainsail.** Reload the Mainsail page. Only Mainsail supports custom buttons (Fluidd does not).
+If your device cannot resolve `.local` names, install with `KF_PUBLIC_URL=http://<Pi-IP>:8099 bash install.sh`.
+
+**The ADXL reading is odd or it does not respond.** Connect it to **3.3 V** only, check the wiring table, prepare the Pi in the Sensors
+step and reboot the Pi if asked.
+
+**I want to repeat a test or calibration.** Use the progress bar at the top to go back to the step.
+
+## Updating and uninstalling
+- **Update:** publish/download the new version and run the installer again.
+- **Uninstall:** `bash uninstall.sh` (removes the service, the ADXL helper, the sudo rule and the Mainsail button; it does not delete
+  Klipper or your `printer.cfg`).
+
+## Advanced configuration
+The service reads these environment variables (to change them: `sudo systemctl edit klipper-facil`):
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `KF_PORT` | `8099` | Page port. |
+| `KF_HOST` | `0.0.0.0` | Listening address; `127.0.0.1` limits it to the Pi itself. |
+| `KF_KLIPPER_DIR` | `~/klipper` | Where Klipper is. |
+| `KF_CONFIG_DIR` | `~/printer_data/config` | Where `printer.cfg` is. |
+| `KF_WORK_DIR` | `~/.klipper_facil` | Built firmware and temporary files. |
+| `KF_MOONRAKER` | `http://127.0.0.1:7125` | Moonraker address. |
+| `KF_KLIPPY_ENV` | `~/klippy-env` | Klipper's Python environment (for the ADXL's NumPy). |
+
+For the installer: `KF_LANG=pt|en` (message language) and `KF_PUBLIC_URL` (address used by the Mainsail button).
 
 ## Security
-- The page has no password (like Mainsail by default): anyone on your local network can use it. To limit it to the Pi
-  itself: `KF_HOST=127.0.0.1`.
+- The page has **no password** (like Mainsail by default): anyone on your local network can use it. Use it only on trusted networks.
 - It only accepts a fixed set of Klipper commands (no free G-code), with temperature limits.
-- The installer gives the page root permission for only two commands: preparing the ADXL and rebooting the Pi.
-
-## Boards with a ready-to-build firmware
-BTT SKR Mini E3 V1.2 / V2.0 / V3, Creality v4.2.7 / v4.2.10, BTT SKR Pico V1.0. For the other 78 boards the
-configuration works, and the firmware step accepts build options pasted by hand (Klipper's notes appear in the board step).
-To add one, edit `firmware/boards.json`; if Klipper rejects an option, the build fails instead of producing a wrong firmware.
+- The installer gives the page root permission only for the ADXL and UART helpers and for rebooting the Pi.
 
 ## What was tested
-With a real Klipper in a RPI 3B, and a real browser, in both languages: the whole assistant end to end,
+With a real Klipper, a **simulated** Moonraker and a real browser, in Portuguese and English: the whole assistant end to end, building the
+SKR Mini E3 V3 firmware from the page, building the Linux microcontroller, the rest of the ADXL preparation as a dry run, automatic
+polarity and direction fixes, X/Y measurement, the Mainsail button (file and icon), the uninstaller (with a simulated `sudo`) and a check
+that every text has a translation.
 
-## Notes
-- Klipper's own notes for each board and screen type, and Klipper's responses to commands, are always in English.
-- In English, the marker for lines to check in `printer.cfg` is `CONFIRM` (in Portuguese, `CONFIRMAR`).
+**Not tested** (no Pi or printer available): the installer and service on a real Raspberry Pi; the real ADXL and UART preparation and the physical
+wiring; the exact format of Klipper's replies on a printer (written from the documentation; the log shows the raw reply if something does
+not appear); flashing a real board; Klipper starting with the generated configuration; a physical screen; the `.bat` on Windows and
+downloading from GitHub; the button with Mainsail running. The SKR Mini E3 V3 probe-port pins are a BigTreeTech suggestion, not confirmed
+by Klipper: the probe test checks them.
 
 ## Not done yet
-- Installing Klipper from scratch (it uses MainsailOS as the base) and a ready-made Pi image.
-- KlipperScreen (HDMI/DSI screen on the Pi) and the touchscreen in serial (touch) mode.
+Installing Klipper from scratch (it uses MainsailOS as the base) · a ready-made Pi image · KlipperScreen (HDMI/DSI screen on the Pi) ·
+touchscreen in serial (touch) mode.
+
+## Project layout
+| Folder / file | What it is |
+|---|---|
+| `Instalar-Klipper-Facil.bat` | One-file Windows installer (the Pi downloads the rest from GitHub). |
+| `instalar-windows.bat` | Windows installer that copies the local folder (no internet on the Pi). |
+| `install.sh` · `uninstall.sh` | Install and uninstall on the Pi. |
+| `kf_server.py` · `kf_core.py` | The page's server and `printer.cfg` generation. |
+| [`web/`](web/README.md) | The page and its translations. |
+| [`helpers/`](helpers/README.md) | ADXL helper and Mainsail button helper. |
+| [`firmware/`](firmware/README.md) | Boards with ready-to-build firmware and screen types. |
+| [`tools/`](tools/README.md) | Translation check. |
+| [`docs/`](docs/PUBLICAR-NO-GITHUB.md) | Screenshots and the guide to publish on GitHub. |
+| [`RELEASE-NOTES.md`](RELEASE-NOTES.md) | Text ready to paste into each release description. |
