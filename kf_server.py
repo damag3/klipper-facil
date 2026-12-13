@@ -35,7 +35,7 @@ UART_HELPER = os.environ.get("KF_UART_HELPER", "/usr/local/sbin/kf-uart-setup")
 HOST = os.environ.get("KF_HOST", "0.0.0.0")
 PORT = int(os.environ.get("KF_PORT", "8099"))
 
-VERSAO = "2026-12-11-a"  # a página compara com isto para avisar se o servidor no Pi está desatualizado
+VERSAO = "2026-12-12-a"  # a página compara com isto para avisar se o servidor no Pi está desatualizado
 LCD_RESERVA = (json.loads((AQUI / "firmware" / "lcds.json").read_text(encoding="utf-8"))
                if (AQUI / "firmware" / "lcds.json").exists() else [])
 MANIFEST = json.loads((AQUI / "firmware" / "boards.json").read_text(encoding="utf-8"))["boards"]
@@ -737,6 +737,12 @@ class Handler(BaseHTTPRequestHandler):
                                 "next": len(JOB["lines"]), "result": JOB["result"]})
             elif u.path == "/api/versao":
                 self.send_json({"versao": VERSAO})
+            elif u.path == "/api/estado":
+                f = WORK / "estado.json"
+                try:
+                    self.send_json(json.loads(f.read_text(encoding="utf-8")) if f.exists() else {})
+                except ValueError:
+                    self.send_json({})
             elif u.path == "/api/uarts":
                 self.send_json(uart_options())
             elif u.path == "/api/lcds":
@@ -795,6 +801,14 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(invert_pin(body.get("alvo", "")))
             elif self.path == "/api/adxl/preparar":
                 start_task("adxl_preparar", adxl_job)
+                self.send_json({"ok": True})
+            elif self.path == "/api/estado":
+                if not isinstance(body, dict) or len(json.dumps(body)) > 20000:
+                    raise ValueError(T("Estado inválido.", "Invalid state."))
+                WORK.mkdir(parents=True, exist_ok=True)
+                tmp = WORK / "estado.json.tmp"
+                tmp.write_text(json.dumps(body, ensure_ascii=False), encoding="utf-8")
+                tmp.replace(WORK / "estado.json")
                 self.send_json({"ok": True})
             elif self.path == "/api/uart/preparar":
                 start_task("uart_preparar", uart_job)

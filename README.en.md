@@ -63,6 +63,8 @@ step and reboot the Pi if asked.
 
 **I want to repeat a test or calibration.** Use the progress bar at the top to go back to the step.
 
+**I opened the page from another address or device: did I lose my answers?** No: the answers are saved **on the Pi** (`~/.klipper_facil/estado.json`), so any browser sees them. All tests and calibrations are always shown; the cards that depend on a sensor or the screen are marked "if you have one" / "with a probe" / "with an ADXL".
+
 ## Updating and uninstalling
 - **Update:** publish/download the new version and run the installer again.
 - **Uninstall:** `bash uninstall.sh` (removes the service, the ADXL helper, the sudo rule and the Mainsail button; it does not delete
@@ -87,6 +89,18 @@ For the installer: `KF_LANG=pt|en` (message language) and `KF_PUBLIC_URL` (addre
 - The page has **no password** (like Mainsail by default): anyone on your local network can use it. Use it only on trusted networks.
 - It only accepts a fixed set of Klipper commands (no free G-code), with temperature limits.
 - The installer gives the page root permission only for the ADXL and UART helpers and for rebooting the Pi.
+
+## What was tested
+With a real Klipper, a **simulated** Moonraker and a real browser, in Portuguese and English: the whole assistant end to end, building the
+SKR Mini E3 V3 firmware from the page, building the Linux microcontroller, the rest of the ADXL preparation as a dry run, automatic
+polarity and direction fixes, X/Y measurement, the Mainsail button (file and icon), the uninstaller (with a simulated `sudo`) and a check
+that every text has a translation.
+
+**Not tested** (no Pi or printer available): the installer and service on a real Raspberry Pi; the real ADXL and UART preparation and the physical
+wiring; the exact format of Klipper's replies on a printer (written from the documentation; the log shows the raw reply if something does
+not appear); flashing a real board; Klipper starting with the generated configuration; a physical screen; the `.bat` on Windows and
+downloading from GitHub; the button with Mainsail running. The SKR Mini E3 V3 probe-port pins are a BigTreeTech suggestion, not confirmed
+by Klipper: the probe test checks them.
 
 ## Not done yet
 Installing Klipper from scratch (it uses MainsailOS as the base) · a ready-made Pi image · KlipperScreen (HDMI/DSI screen on the Pi) ·

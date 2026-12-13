@@ -7,8 +7,10 @@ REM  Edita a linha seguinte UMA vez (utilizador/repositorio do GitHub)
 REM  Edit the next line ONCE (GitHub user/repository)
 REM ============================================================
 set "REPO=damag3/klipper-facil"
-set "ZIP=klipper-facil-pi_v2.2.zip"
+set "ZIP=klipper-facil-pi.zip"
 set "URL=https://github.com/%REPO%/releases/latest/download/%ZIP%"
+set "URL2=https://github.com/%REPO%/archive/refs/heads/main.zip"
+set "URL3=https://github.com/%REPO%/archive/refs/heads/master.zip"
 
 if "%REPO%"=="O_TEU_UTILIZADOR/klipper-facil" (
   echo.
@@ -39,7 +41,7 @@ set /p HOST=Nome ou IP do Raspberry Pi (ex.: mainsailos.local):
 set /p PIUSER=Utilizador do Pi (o que definiste no Raspberry Pi Imager): 
 echo.
 echo  A instalar no Pi. Vai pedir a palavra-passe do Pi. Pode demorar uns minutos.
-ssh -t %PIUSER%@%HOST% "cd ~ && (curl -fsSL -o kf.zip '%URL%' || wget -q -O kf.zip '%URL%') && python3 -m zipfile -e kf.zip . && rm -f kf.zip && cd klipper-facil-pi && KF_LANG=pt bash install.sh"
+ssh -t %PIUSER%@%HOST% "cd ~ && (curl -fsSL -o kf.zip '%URL%' || curl -fsSL -o kf.zip '%URL2%' || curl -fsSL -o kf.zip '%URL3%' || wget -q -O kf.zip '%URL%') && rm -rf kfx && python3 -m zipfile -e kf.zip kfx && rm -f kf.zip && D=$(ls -d kfx/*/ | head -1) && rm -rf klipper-facil-pi && mv $D klipper-facil-pi && rm -rf kfx && cd klipper-facil-pi && KF_LANG=pt bash install.sh"
 if errorlevel 1 goto erropt
 echo.
 echo  Pronto! Abre no browser:  http://%HOST%:8099
@@ -48,7 +50,7 @@ exit /b 0
 :erropt
 echo.
 echo  Algo falhou. Confirma o nome/IP do Pi, o utilizador, a palavra-passe e se o Pi tem internet.
-echo  Confirma tambem que o repositorio do GitHub e publico e que a release tem o ficheiro %ZIP%.
+echo  Confirma tambem que o repositorio do GitHub (%REPO%) e publico e que ja tem os ficheiros carregados.
 pause
 exit /b 1
 
@@ -69,7 +71,7 @@ set /p HOST=Raspberry Pi name or IP (e.g. mainsailos.local):
 set /p PIUSER=Pi user name (the one you set in Raspberry Pi Imager): 
 echo.
 echo  Installing on the Pi. It will ask for the Pi password. It can take a few minutes.
-ssh -t %PIUSER%@%HOST% "cd ~ && (curl -fsSL -o kf.zip '%URL%' || wget -q -O kf.zip '%URL%') && python3 -m zipfile -e kf.zip . && rm -f kf.zip && cd klipper-facil-pi && KF_LANG=en bash install.sh"
+ssh -t %PIUSER%@%HOST% "cd ~ && (curl -fsSL -o kf.zip '%URL%' || curl -fsSL -o kf.zip '%URL2%' || curl -fsSL -o kf.zip '%URL3%' || wget -q -O kf.zip '%URL%') && rm -rf kfx && python3 -m zipfile -e kf.zip kfx && rm -f kf.zip && D=$(ls -d kfx/*/ | head -1) && rm -rf klipper-facil-pi && mv $D klipper-facil-pi && rm -rf kfx && cd klipper-facil-pi && KF_LANG=en bash install.sh"
 if errorlevel 1 goto erroen
 echo.
 echo  Done! Open in your browser:  http://%HOST%:8099
@@ -78,6 +80,6 @@ exit /b 0
 :erroen
 echo.
 echo  Something failed. Check the Pi name/IP, the user name, the password and that the Pi has internet.
-echo  Also check that the GitHub repository is public and the release contains the file %ZIP%.
+echo  Also check that the GitHub repository (%REPO%) is public and already has the files uploaded.
 pause
 exit /b 1

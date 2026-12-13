@@ -64,6 +64,8 @@ dos Sensores e reinicia o Pi se for pedido.
 
 **Quero repetir um teste ou uma calibração.** Usa a barra de progresso no topo para voltar ao passo.
 
+**Abri a página por outro endereço ou dispositivo: perdi as respostas?** Não: as respostas ficam guardadas **no Pi** (`~/.klipper_facil/estado.json`), por isso qualquer browser as vê. Todos os testes e calibrações aparecem sempre; os cartões que dependem de um sensor ou do ecrã trazem a indicação «se tiveres» / «com sonda» / «com ADXL».
+
 ## Atualizar e desinstalar
 - **Atualizar:** publica/descarrega a versão nova e corre outra vez o instalador.
 - **Desinstalar:** `bash uninstall.sh` (remove o serviço, o ajudante do ADXL, a regra do sudo e o botão do Mainsail; não apaga o
@@ -88,6 +90,18 @@ No instalador: `KF_LANG=pt|en` (idioma das mensagens) e `KF_PUBLIC_URL` (endere�
 - A página **não tem palavra-passe** (como o Mainsail por omissão): qualquer pessoa na tua rede local pode usá-la. Usa-a só em redes de confiança.
 - Só aceita um conjunto fixo de comandos para o Klipper (nada de G-code livre), com limites de temperatura.
 - O instalador dá à página permissão de root apenas para os ajudantes do ADXL e da UART e para reiniciar o Pi.
+
+## O que foi testado
+Com um Klipper real, um Moonraker **simulado** e um navegador real, em português e inglês: o assistente completo de ponta a ponta,
+a compilação do firmware da SKR Mini E3 V3 pela página, a compilação do microcontrolador Linux, o resto da preparação do ADXL em
+simulação, a correção automática da polaridade e da direção, a medição X/Y, o botão do Mainsail (ficheiro e ícone), o desinstalador
+(com `sudo` simulado) e a verificação de que todos os textos têm tradução.
+
+**Não foi testado** (não havia Pi nem impressora): o instalador e o serviço num Raspberry Pi real; a preparação real do ADXL e da UART e a ligação
+física; o formato exato das respostas do Klipper numa impressora (escrito segundo a documentação; o registo mostra a resposta bruta se
+algo não aparecer); o flash numa placa real; o arranque do Klipper com a configuração gerada; um ecrã físico; o `.bat` em Windows e a
+descarga a partir do GitHub; o botão com o Mainsail a correr. Os pinos da porta de sonda da SKR Mini E3 V3 são uma sugestão da
+BigTreeTech, não confirmada pelo Klipper: o teste da sonda verifica-os.
 
 ## Ainda não faz
 Instalar o Klipper de raiz (usa o MainsailOS como base) · imagem do Pi já pronta · KlipperScreen (ecrã HDMI/DSI no Pi) · ecrã tátil em
