@@ -1,9 +1,3 @@
-# Notas da release / Release notes
-
-*Texto pronto a colar na descrição da release do GitHub (*Describe this release*). / Ready to paste into the GitHub release description.*
-
----
-
 ## Português
 
 # Klipper Fácil v2.2
