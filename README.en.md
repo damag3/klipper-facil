@@ -91,7 +91,7 @@ For the installer: `KF_LANG=pt|en` (message language) and `KF_PUBLIC_URL` (addre
 - The installer gives the page root permission only for the ADXL and UART helpers and for rebooting the Pi.
 
 ## What was tested
-With a real Klipper, a **simulated** Moonraker and a real browser, in Portuguese and English: the whole assistant end to end, building the
+With a real Klipper, a BTT E3 mini V3, Moonraker and a real browser, in Portuguese and English: the whole assistant end to end, building the
 SKR Mini E3 V3 firmware from the page, building the Linux microcontroller, the rest of the ADXL preparation as a dry run, automatic
 polarity and direction fixes, X/Y measurement, the Mainsail button (file and icon), the uninstaller (with a simulated `sudo`) and a check
 that every text has a translation.
