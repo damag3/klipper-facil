@@ -19,7 +19,7 @@ de segurança e guia as calibrações. Pensado para quem não quer editar fichei
 1. No Raspberry Pi Imager: *Escolher SO → Other specific-purpose OS → 3D printing → Mainsail OS*. Define aí o Wi-Fi e o utilizador.
 2. **Windows:** descarrega o `Instalar-Klipper-Facil.bat` da [última release](https://github.com/damag3/klipper-facil/releases/latest)
    e faz duplo clique. Responde às perguntas (idioma, nome do Pi, utilizador, palavra-passe). Não precisas de descarregar mais nada.
-   **Outros sistemas / sem internet no Pi:** descarrega o `klipper-facil-pi.zip`, copia a pasta para o Pi e corre `bash install.sh`.
+   **Outros sistemas / sem internet no Pi:** descarrega o `klipper-facil-pi-v2.2.zip` (o número é a versão), descompacta-o, copia a pasta para o Pi e corre `bash install.sh`.
 3. Abre `http://<nome-do-pi>.local:8099`, ou usa o botão **Klipper Fácil** que aparece no menu do Mainsail, por baixo de *Machine*.
 
 ## O que faz, por ordem
@@ -96,6 +96,12 @@ Com um Klipper real, um Moonraker **simulado** e um navegador real, em portuguê
 a compilação do firmware da SKR Mini E3 V3 pela página, a compilação do microcontrolador Linux, o resto da preparação do ADXL em
 simulação, a correção automática da polaridade e da direção, a medição X/Y, o botão do Mainsail (ficheiro e ícone), o desinstalador
 (com `sudo` simulado) e a verificação de que todos os textos têm tradução.
+
+**Não foi testado** (não havia Pi nem impressora): o instalador e o serviço num Raspberry Pi real; a preparação real do ADXL e da UART e a ligação
+física; o formato exato das respostas do Klipper numa impressora (escrito segundo a documentação; o registo mostra a resposta bruta se
+algo não aparecer); o flash numa placa real; o arranque do Klipper com a configuração gerada; um ecrã físico; o `.bat` em Windows e a
+descarga a partir do GitHub; o botão com o Mainsail a correr. Os pinos da porta de sonda da SKR Mini E3 V3 são uma sugestão da
+BigTreeTech, não confirmada pelo Klipper: o teste da sonda verifica-os.
 
 ## Ainda não faz
 Instalar o Klipper de raiz (usa o MainsailOS como base) · imagem do Pi já pronta · KlipperScreen (ecrã HDMI/DSI no Pi) · ecrã tátil em

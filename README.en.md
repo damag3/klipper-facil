@@ -19,7 +19,7 @@ runs safety tests and guides the calibrations. Made for people who do not want t
 1. In Raspberry Pi Imager: *Choose OS → Other specific-purpose OS → 3D printing → Mainsail OS*. Set the Wi-Fi and the user there.
 2. **Windows:** download `Instalar-Klipper-Facil.bat` from the [latest release](https://github.com/damag3/klipper-facil/releases/latest)
    and double-click it. Answer the questions (language, Pi name, user, password). You do not need to download anything else.
-   **Other systems / no internet on the Pi:** download `klipper-facil-pi.zip`, copy the folder to the Pi and run `bash install.sh`.
+   **Other systems / no internet on the Pi:** download `klipper-facil-pi-v2.2.zip` (the number is the version), unzip it, copy the folder to the Pi and run `bash install.sh`.
 3. Open `http://<pi-name>.local:8099`, or use the **Klipper Fácil** button that appears in Mainsail's menu, below *Machine*.
 
 ## What it does, in order
@@ -95,6 +95,12 @@ With a real Klipper, a **simulated** Moonraker and a real browser, in Portuguese
 SKR Mini E3 V3 firmware from the page, building the Linux microcontroller, the rest of the ADXL preparation as a dry run, automatic
 polarity and direction fixes, X/Y measurement, the Mainsail button (file and icon), the uninstaller (with a simulated `sudo`) and a check
 that every text has a translation.
+
+**Not tested** (no Pi or printer available): the installer and service on a real Raspberry Pi; the real ADXL and UART preparation and the physical
+wiring; the exact format of Klipper's replies on a printer (written from the documentation; the log shows the raw reply if something does
+not appear); flashing a real board; Klipper starting with the generated configuration; a physical screen; the `.bat` on Windows and
+downloading from GitHub; the button with Mainsail running. The SKR Mini E3 V3 probe-port pins are a BigTreeTech suggestion, not confirmed
+by Klipper: the probe test checks them.
 
 ## Not done yet
 Installing Klipper from scratch (it uses MainsailOS as the base) · a ready-made Pi image · KlipperScreen (HDMI/DSI screen on the Pi) ·

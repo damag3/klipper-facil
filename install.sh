@@ -12,6 +12,8 @@ KLIPPER_DIR="${KF_KLIPPER_DIR:-$HOME/klipper}"
 L="${KF_LANG:-}"
 if [ -z "$L" ]; then case "${LANG:-}" in pt*) L=pt ;; *) L=en ;; esac; fi
 say() { if [ "$L" = "pt" ]; then printf '%s\n' "$1"; else printf '%s\n' "$2"; fi; }
+VER="$(cat "$APP_DIR/VERSION" 2>/dev/null || echo "?")"
+say "Klipper Fácil v$VER" "Klipper Fácil v$VER"
 
 if [ "$(id -u)" -eq 0 ]; then
   say "Corre este script com o teu utilizador normal, sem sudo à frente." "Run this script as your normal user, without sudo in front."

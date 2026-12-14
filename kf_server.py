@@ -35,9 +35,10 @@ UART_HELPER = os.environ.get("KF_UART_HELPER", "/usr/local/sbin/kf-uart-setup")
 HOST = os.environ.get("KF_HOST", "0.0.0.0")
 PORT = int(os.environ.get("KF_PORT", "8099"))
 
-VERSAO = "2026-12-12-a"  # a página compara com isto para avisar se o servidor no Pi está desatualizado
+VERSAO = "2026-12-13-a"  # a página compara com isto para avisar se o servidor no Pi está desatualizado
 LCD_RESERVA = (json.loads((AQUI / "firmware" / "lcds.json").read_text(encoding="utf-8"))
                if (AQUI / "firmware" / "lcds.json").exists() else [])
+PROGRAMA = (AQUI / "VERSION").read_text(encoding="utf-8").strip() if (AQUI / "VERSION").exists() else ""
 MANIFEST = json.loads((AQUI / "firmware" / "boards.json").read_text(encoding="utf-8"))["boards"]
 
 PASSOS = {
@@ -132,7 +133,7 @@ def status():
     cfg = CONFIG_DIR / "printer.cfg"
     estado, msg = klippy_state()
     return {
-        "klipper_dir": str(KLIPPER), "klipper_ok": (KLIPPER / "Makefile").exists(),
+        "programa": PROGRAMA, "klipper_dir": str(KLIPPER), "klipper_ok": (KLIPPER / "Makefile").exists(),
         "commit": commit(), "config_dir": str(CONFIG_DIR),
         "config_existe": cfg.exists(),
         "config_confirmar": (len(re.findall(r"CONFIRM(?:AR)?\b", "\n".join(l for l in cfg.read_text(encoding="utf-8").split("\n")
