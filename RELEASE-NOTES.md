@@ -26,7 +26,7 @@ Todo o código, os README e os scripts. **Não é preciso descarregá-lo se usar
 - ler ou alterar o código.
 
 ## Nota importante
-Esta versão **não foi testada num Raspberry Pi real nem numa impressora**: foi testada com um Klipper real, um Moonraker simulado e um navegador real. Antes de aquecer ou
+Esta versão ** foi testada num Raspberry Pi 3B real e placa BTT E3 Mini V3 **: foi testada com um Klipper real, um Moonraker simulado e um navegador real. Antes de aquecer ou
 mover a máquina, faz os testes de segurança do assistente e tem a mão no botão **PARAR**. Lista completa do que foi e não foi testado no `README`.
 
 ---
@@ -53,5 +53,5 @@ All the code, the READMEs and the scripts. **You do not need to download it if y
 - reading or changing the code.
 
 ## Important note
-This version has **not been tested on a real Raspberry Pi or a printer**: it was tested with a real Klipper, a simulated Moonraker and a real browser. Before heating or
+This version has ** been tested on a real Raspberry Pi 3B and BTT E3 Mini V3 **: it was tested with a real Klipper, a simulated Moonraker and a real browser. Before heating or
 moving the machine, run the assistant's safety tests and keep your hand on the **STOP** button. The full list of what was and was not tested is in the `README`.
