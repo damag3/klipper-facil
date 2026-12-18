@@ -41,7 +41,7 @@ SUDOERS_TMP="$(mktemp)"
 cat > "$SUDOERS_TMP" <<RULE
 # Klipper Facil: permite à página preparar o ADXL e a UART e reiniciar o Pi, e mais nada.
 # Klipper Facil: lets the page prepare the ADXL and the UART and reboot the Pi, and nothing else.
-$USER ALL=(root) NOPASSWD: /usr/local/sbin/kf-adxl-setup, /usr/local/sbin/kf-adxl-setup pt, /usr/local/sbin/kf-adxl-setup en, /usr/local/sbin/kf-uart-setup, /usr/local/sbin/kf-uart-setup pt, /usr/local/sbin/kf-uart-setup en, /usr/bin/systemctl reboot
+$USER ALL=(root) NOPASSWD: /usr/local/sbin/kf-adxl-setup, /usr/local/sbin/kf-adxl-setup pt, /usr/local/sbin/kf-adxl-setup en, /usr/local/sbin/kf-uart-setup, /usr/local/sbin/kf-uart-setup pt, /usr/local/sbin/kf-uart-setup en, /usr/local/sbin/kf-uart-setup pt miniuart, /usr/local/sbin/kf-uart-setup en miniuart, /usr/local/sbin/kf-uart-setup pt undo, /usr/local/sbin/kf-uart-setup en undo, /usr/bin/systemctl reboot
 RULE
 if sudo visudo -cf "$SUDOERS_TMP" >/dev/null; then
   sudo install -m 440 -o root -g root "$SUDOERS_TMP" /etc/sudoers.d/klipper-facil

@@ -60,11 +60,13 @@ def build_config(board_text, p):
 
     if p.get("conexao") == "uart" and "mcu" in secs:
         baud = p.get("baud") or "250000"
-        secs["mcu"]["serial"] = "/dev/ttyAMA0"
+        porta = p.get("uart_porta") or "/dev/serial0"
+        secs["mcu"]["serial"] = porta
+        secs["mcu"]["restart_method"] = "command"  # em UART não há linha DTR: o Klipper reinicia a placa por comando
         secs["mcu"]["baud"] = baud
-        notes.append(f"UART connection (Pi GPIO pins): Pi TX (GPIO14, pin 8) -> board RX; Pi RX (GPIO15, pin 10) <- board TX; GND to GND. "
+        notes.append(f"UART connection (Pi GPIO pins, port {porta}): Pi TX (GPIO14, pin 8) -> board RX; Pi RX (GPIO15, pin 10) <- board TX; GND to GND. "
                      f"The firmware must use the same UART and the same baud ({baud}). Prepare the Pi's UART in the assistant." if en else
-                     f"Ligação por UART (pinos GPIO do Pi): TX do Pi (GPIO14, pino 8) -> RX da placa; RX do Pi (GPIO15, pino 10) <- TX da placa; GND com GND. "
+                     f"Ligação por UART (pinos GPIO do Pi, porta {porta}): TX do Pi (GPIO14, pino 8) -> RX da placa; RX do Pi (GPIO15, pino 10) <- TX da placa; GND com GND. "
                      f"O firmware tem de ter a mesma UART e o mesmo baud ({baud}). Prepara a UART do Pi no assistente.")
 
     for ax in "xyz":

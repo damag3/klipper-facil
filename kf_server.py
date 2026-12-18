@@ -5,6 +5,7 @@ Só usa a biblioteca padrão do Python. Lê os perfis de placa do Klipper já in
 gera o printer.cfg e compila o firmware da placa no próprio Pi, com a mesma versão do Klipper
 que lá está (por isso nunca há "protocol version mismatch").
 """
+import glob
 import hashlib
 import json
 import os
@@ -35,7 +36,7 @@ UART_HELPER = os.environ.get("KF_UART_HELPER", "/usr/local/sbin/kf-uart-setup")
 HOST = os.environ.get("KF_HOST", "0.0.0.0")
 PORT = int(os.environ.get("KF_PORT", "8099"))
 
-VERSAO = "2026-12-13-a"  # a página compara com isto para avisar se o servidor no Pi está desatualizado
+VERSAO = "2026-12-14-a"  # a página compara com isto para avisar se o servidor no Pi está desatualizado
 LCD_RESERVA = (json.loads((AQUI / "firmware" / "lcds.json").read_text(encoding="utf-8"))
                if (AQUI / "firmware" / "lcds.json").exists() else [])
 PROGRAMA = (AQUI / "VERSION").read_text(encoding="utf-8").strip() if (AQUI / "VERSION").exists() else ""
@@ -74,7 +75,7 @@ PASSOS = {
 
 DEFAULTS = dict(max_x="220", max_y="220", max_z="250", voltage="12", z_motors="1",
                 rotation_distance="", therm_hotend="", therm_bed="", probe_pin="",
-                probe_x="0", probe_y="0", mcu_serial="", probe_type="", probe_control_pin="", conexao="usb", baud="")
+                probe_x="0", probe_y="0", mcu_serial="", probe_type="", probe_control_pin="", conexao="usb", baud="", uart_porta="/dev/serial0", lcd_miso="")
 
 _ctx = threading.local()
 
@@ -114,6 +115,19 @@ def commit():
     return sh(["git", "-C", str(KLIPPER), "rev-parse", "HEAD"])
 
 
+def uart_ports():
+    """Portas série do Pi que o Klipper pode usar. /dev/serial0 (a UART principal dos pinos GPIO) vem sempre primeiro."""
+    cands = ["/dev/serial0", "/dev/serial1"] + sorted(glob.glob("/dev/ttyAMA*")) + sorted(glob.glob("/dev/ttyS*"))[:4] \
+        + sorted(glob.glob("/dev/ttyUSB*")) + sorted(glob.glob("/dev/ttyACM*"))
+    out = []
+    for c in cands:
+        existe = os.path.exists(c)
+        if not existe and c != "/dev/serial0":
+            continue
+        out.append({"path": c, "existe": existe, "alvo": os.path.realpath(c) if existe and os.path.islink(c) else ""})
+    return out
+
+
 def klippy_state():
     try:
         r = moon("/printer/info", timeout=4)["result"]
@@ -144,7 +158,7 @@ def status():
         "make": shutil.which("make") is not None,
         "serie": by_id, "usb": usb, "placas_n": len(board_files()),
         "klippy": estado, "klippy_msg": msg,
-        "spi": Path("/dev/spidev0.0").exists(), "uart": Path("/dev/ttyAMA0").exists(),
+        "spi": Path("/dev/spidev0.0").exists(), "uart": Path("/dev/serial0").exists(), "uart_portas": uart_ports(),
         "mcu_linux": sh(["systemctl", "is-active", "klipper-mcu"]) == "active",
         "numpy": numpy_ok(),
     }
@@ -152,8 +166,10 @@ def status():
 
 def dicas_da(perfil):
     d = dict((entry_for(perfil) or {}).get("dicas", {}))
-    if lang() == "en" and d.get("nota_en"):
-        d["nota"] = d["nota_en"]
+    if lang() == "en":
+        for k in ("nota", "lcd_miso_nota"):
+            if d.get(k + "_en"):
+                d[k] = d[k + "_en"]
     return d
 
 
@@ -171,10 +187,21 @@ def find_board(perfil):
 def lcd_blocks():
     """Tipos de ecrã do ficheiro oficial config/sample-lcd.cfg do Klipper instalado no Pi.
     Se o ficheiro não existir ou o formato for diferente, usa a lista de reserva embutida."""
-    blocos = lcd_do_klipper()
-    if blocos:
-        return blocos
-    return [dict(b, id=i, origem="reserva") for i, b in enumerate(LCD_RESERVA)]
+    blocos = lcd_do_klipper() or [dict(b, id=i, origem="reserva") for i, b in enumerate(LCD_RESERVA)]
+    base = lcd_base_emulado(blocos)
+    if base:
+        blocos = blocos + [{"id": "emulado", "emulado": True, "secs": None,
+                            "titulo": T("ST7920 emulado (ecrã tátil, por exemplo BTT TFT, em modo Marlin)", "Emulated ST7920 (touchscreen, e.g. BTT TFT, in Marlin mode)"),
+                            "nota": T("O Klipper usa este tipo para ecrãs tácteis em modo Marlin. Usa as mesmas ligações do ecrã de uma só ligação (EXP1), mas precisa de um pino livre da placa como MISO virtual.",
+                                      "Klipper uses this type for touchscreens in Marlin mode. It uses the same connections as the single-connector screen (EXP1), but needs a free board pin as a virtual MISO.")}]
+    return blocos
+
+
+def lcd_base_emulado(blocos):
+    """Bloco de ecrã de uma só ligação (cs, sclk, sid, encoder, click, tudo em EXP1) que serve de base ao ST7920 emulado."""
+    cand = [b for b in blocos if b.get("secs") and all(k in b["secs"].get("display", {}) for k in ("cs_pin", "sclk_pin", "sid_pin", "encoder_pins", "click_pin"))
+            and "EXP2" not in json.dumps(b["secs"])]
+    return next((b for b in cand if "Creality" in b["titulo"]), cand[0] if cand else None)
 
 
 def lcd_do_klipper():
@@ -201,10 +228,21 @@ def lcd_do_klipper():
     return blocos
 
 
-def lcd_para(perfil, lcd):
-    b = next((x for x in lcd_blocks() if str(x["id"]) == str(lcd)), None)
+def lcd_para(perfil, lcd, miso=""):
+    blocos = lcd_blocks()
+    b = next((x for x in blocos if str(x["id"]) == str(lcd)), None)
     if not b:
         raise ValueError(T("Tipo de ecrã desconhecido.", "Unknown screen type."))
+    if b.get("emulado"):
+        if not re.fullmatch(r"[\^!~]*[A-Za-z0-9_]+", (miso or "").strip()):
+            raise ValueError(T("Indica um pino livre da placa para o MISO virtual (por exemplo PD8).", "Enter a free board pin for the virtual MISO (for example PD8)."))
+        base = lcd_base_emulado(blocos)
+        d = base["secs"]["display"]
+        novo = {k: v for k, v in base["secs"].items() if k != "display"}
+        disp = {"lcd_type": "emulated_st7920", "en_pin": d["cs_pin"], "spi_software_sclk_pin": d["sclk_pin"],
+                "spi_software_mosi_pin": d["sid_pin"], "spi_software_miso_pin": miso.strip(),
+                "encoder_pins": d["encoder_pins"], "click_pin": d["click_pin"]}
+        b = {"secs": dict([("display", disp)] + list(novo.items()))}
     board = find_board(perfil)
     for alias in sorted(set(re.findall(r"\bEXP\d_\d+\b", json.dumps(b["secs"])))):
         if not re.search(rf"\b{alias}\s*=", board):
@@ -220,8 +258,10 @@ def generate(perfil, params):
     p["z_probe"] = bool(params.get("z_probe"))
     p["adxl"] = bool(params.get("adxl"))
     p["lang"] = lang()
+    if p["conexao"] == "uart" and not re.fullmatch(r"/dev/[\w./-]+", p["uart_porta"] or ""):
+        raise ValueError(T("Porta série inválida (tem de começar por /dev/).", "Invalid serial port (it must start with /dev/)."))
     if params.get("lcd") not in (None, "", False):
-        p["lcd"] = lcd_para(perfil, params["lcd"])
+        p["lcd"] = lcd_para(perfil, params["lcd"], params.get("lcd_miso", ""))
     text, header = kf_core.build_config(find_board(perfil), p)
     return text, header
 
@@ -665,9 +705,9 @@ def aplicar_rotation_distance(medido):
 
 
 # ------------------------------------------------------------------ ADXL e sistema
-def helper_job(helper, intro, chave):
+def helper_job(helper, intro, chave, extra=None):
     task_log(intro)
-    p = subprocess.Popen(SUDO + [helper, lang()], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    p = subprocess.Popen(SUDO + [helper, lang()] + ([extra] if extra else []), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     resultado = None
     for line in p.stdout:
         task_log(line)
@@ -686,8 +726,9 @@ def adxl_job():
     helper_job(ADXL_HELPER, T("A preparar o Pi para o acelerómetro (pode demorar bastante)...", "Preparing the Pi for the accelerometer (this can take a long time)..."), "adxl")
 
 
-def uart_job():
-    helper_job(UART_HELPER, T("A preparar a UART do Pi...", "Preparing the Pi's UART..."), "uart")
+def uart_job(modo=""):
+    intro = T("A repor o Bluetooth do Pi...", "Restoring the Pi's Bluetooth...") if modo == "undo" else T("A preparar a UART do Pi...", "Preparing the Pi's UART...")
+    helper_job(UART_HELPER, intro, "uart", modo or None)
 
 
 def reboot_pi():
@@ -747,7 +788,7 @@ class Handler(BaseHTTPRequestHandler):
             elif u.path == "/api/uarts":
                 self.send_json(uart_options())
             elif u.path == "/api/lcds":
-                self.send_json([{k: b[k] for k in ("id", "titulo", "nota")} for b in lcd_blocks()])
+                self.send_json([dict({k: b[k] for k in ("id", "titulo", "nota")}, emulado=bool(b.get("emulado"))) for b in lcd_blocks()])
             elif u.path == "/api/tarefa":
                 since = int(q.get("since", ["0"])[0])
                 self.send_json({"state": TASK["state"], "nome": TASK["nome"], "lines": TASK["lines"][since:],
@@ -812,7 +853,10 @@ class Handler(BaseHTTPRequestHandler):
                 tmp.replace(WORK / "estado.json")
                 self.send_json({"ok": True})
             elif self.path == "/api/uart/preparar":
-                start_task("uart_preparar", uart_job)
+                modo = body.get("modo", "")
+                if modo not in ("", "miniuart", "undo"):
+                    raise ValueError(T("Modo desconhecido.", "Unknown mode."))
+                start_task("uart_preparar", lambda: uart_job(modo))
                 self.send_json({"ok": True})
             elif self.path == "/api/reiniciar-pi":
                 reboot_pi()
